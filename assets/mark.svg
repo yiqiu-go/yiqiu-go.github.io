@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="512" height="512">
+<style>.stone { transform-box: fill-box; transform-origin: center }
+@media (max-width: 24px) { .lines { display: none } .edge { stroke-width: 44 } .stone { transform: scale(1.3) } }</style>
+<defs>
+<linearGradient id="kaya" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6ab6c"/><stop offset="1" stop-color="#b9874e"/></linearGradient>
+<radialGradient id="black" cx="0.38" cy="0.34" r="0.72"><stop offset="0" stop-color="#4d4741"/><stop offset="0.55" stop-color="#1e1a17"/><stop offset="1" stop-color="#110e0c"/></radialGradient>
+<radialGradient id="white" cx="0.38" cy="0.34" r="0.75"><stop offset="0" stop-color="#fbf8f1"/><stop offset="0.6" stop-color="#ece4d2"/><stop offset="1" stop-color="#d3c7ae"/></radialGradient>
+<clipPath id="body"><rect x="84" y="72" width="856" height="740" rx="150"/></clipPath>
+</defs>
+<path d="M 234 72 H 790 A 150 150 0 0 1 940 222 V 662 A 150 150 0 0 1 790 812 H 420 C 380 872 300 936 150 966 C 214 912 246 862 250 812 H 234 A 150 150 0 0 1 84 662 V 222 A 150 150 0 0 1 234 72 Z" fill="url(#kaya)"/>
+<g class="lines" clip-path="url(#body)" stroke="#412714" stroke-opacity="0.85" stroke-width="13"><line x1="227" y1="0" x2="227" y2="1024"/><line x1="417" y1="0" x2="417" y2="1024"/><line x1="607" y1="0" x2="607" y2="1024"/><line x1="797" y1="0" x2="797" y2="1024"/><line x1="0" y1="157" x2="1024" y2="157"/><line x1="0" y1="347" x2="1024" y2="347"/><line x1="0" y1="537" x2="1024" y2="537"/><line x1="0" y1="727" x2="1024" y2="727"/></g>
+<circle class="stone" cx="417" cy="347" r="86" fill="url(#black)"/>
+<circle class="stone" cx="607" cy="537" r="86" fill="url(#white)"/>
+<circle class="stone" cx="607" cy="347" r="50" fill="#b63325"/>
+<path class="edge" d="M 234 72 H 790 A 150 150 0 0 1 940 222 V 662 A 150 150 0 0 1 790 812 H 420 C 380 872 300 936 150 966 C 214 912 246 862 250 812 H 234 A 150 150 0 0 1 84 662 V 222 A 150 150 0 0 1 234 72 Z" fill="none" stroke="#412714" stroke-width="26" stroke-linejoin="round"/>
+</svg>

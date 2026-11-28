@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弈秋 EchoGo · 下到哪，讲到哪</title>
+<meta name="description" content="弈秋 EchoGo：围棋讲解软件。打谱或摆棋，每一手都讲清楚：好不好、亏几目、为什么、该下在哪。KataGo 推演，本机离线。">
+<meta property="og:title" content="弈秋 EchoGo · 下到哪，讲到哪">
+<meta property="og:description" content="打谱或摆棋，每一手都有讲解。KataGo 推演，本机离线。">
+<meta property="og:image" content="https://meow-go.github.io/assets/promo-poster.jpg">
+<link rel="icon" href="assets/mark.svg">
+<style>
+:root {
+  --paper: #e5d8bd; --paper-2: #ddcbac; --paper-3: #d1b893;
+  --ink: #302016; --ink-2: #48362b; --rule: #c4ad86;
+  --accent: #125386; --accent-2: #2b6aa1; --accent-ink: #f6efe2; --vermilion: #b63325;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --sans: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --wrap: min(1080px, 100% - 48px);
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; color: var(--ink); font: 17px/1.8 var(--sans); background: var(--paper); }
+img, video { display: block; max-width: 100%; height: auto; }
+a { color: var(--accent); }
+
+.top { width: var(--wrap); margin: 0 auto; height: 68px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid var(--ink); }
+.brand { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; font-weight: 600; letter-spacing: 0.02em; }
+.brand .wm { height: 22px; width: auto; }
+.top nav { display: flex; gap: 28px; }
+.top nav a { color: var(--ink); text-decoration: none; border-bottom: 1.5px solid transparent; }
+.top nav a:hover { border-color: var(--ink); }
+
+.hero { width: var(--wrap); margin: 0 auto; padding: 72px 0 88px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 72px; align-items: center; }
+.hero .wm { width: 300px; height: auto; }
+.hero .quote { width: min(560px, 100%); height: auto; margin: 26px 0 0 -4px; }
+.hero .tag { margin: 26px 0 0; font: 500 26px/1.5 var(--serif); letter-spacing: 0.06em; }
+.hero .lead { margin: 18px 0 0; max-width: 30em; color: var(--ink-2); }
+.actions { margin-top: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 30px; border-radius: 12px; color: var(--accent-ink); background: linear-gradient(180deg, var(--accent-2), var(--accent)); font-size: 18px; font-weight: 600; text-decoration: none; box-shadow: 0 1px 2px rgb(30 20 10 / 0.12), 0 8px 22px rgb(18 83 134 / 0.25); }
+.btn:hover { filter: brightness(1.06); }
+.actions .ver { color: var(--ink-2); }
+.film { margin: 0; }
+.film video { width: 340px; aspect-ratio: 9 / 16; object-fit: cover; background: var(--paper-2); box-shadow: 0 2px 4px rgb(30 20 10 / 0.08), 0 24px 60px rgb(30 20 10 / 0.22); cursor: pointer; }
+
+.feature { width: var(--wrap); margin: 0 auto; padding: 72px 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 56px; align-items: center; border-top: 1px solid var(--rule); }
+.feature.flip { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); }
+.feature.flip .shot { order: 2; }
+.shot { margin: 0; box-shadow: 0 2px 4px rgb(30 20 10 / 0.08), 0 18px 44px rgb(30 20 10 / 0.18); }
+h2 { margin: 0 0 14px; font: 600 32px/1.3 var(--serif); letter-spacing: 0.04em; }
+.feature p { margin: 0; color: var(--ink-2); }
+.feature p + p { margin-top: 12px; }
+.cite { display: inline-block; padding: 0 8px; margin: 0 2px; font-size: 14px; line-height: 1.7; background: var(--paper-3); box-shadow: inset 3px 0 0 var(--vermilion); vertical-align: 0.1em; }
+
+.download { width: var(--wrap); margin: 0 auto; padding: 72px 0 80px; border-top: 1.5px solid var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+.download ol, .download ul { margin: 0; padding-left: 1.3em; color: var(--ink-2); }
+.download li + li { margin-top: 8px; }
+.download h3 { margin: 0 0 12px; font: 600 20px/1.4 var(--serif); }
+.download .btn { margin: 4px 0 26px; }
+.download .links { margin-top: 22px; color: var(--ink-2); }
+.download .links a + a { margin-left: 18px; }
+
+footer { width: var(--wrap); margin: 0 auto; padding: 26px 0 40px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 15px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+footer a { color: var(--ink-2); }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; gap: 48px; padding-top: 48px; }
+  .film video { width: min(340px, 100%); margin: 0 auto; }
+  .feature, .feature.flip, .download { grid-template-columns: 1fr; gap: 28px; padding: 56px 0; }
+  .feature.flip .shot { order: 0; }
+  .top nav { gap: 18px; }
+}
+@media (max-width: 520px) {
+  body { font-size: 16px; }
+  .hero .wm { width: 220px; }
+  .hero .tag { font-size: 22px; }
+  h2 { font-size: 26px; }
+  .brand > span { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><img src="assets/mark.svg" width="34" height="34" alt=""><img class="wm" src="assets/wordmark-dark.svg" alt="弈秋"><span>EchoGo</span></a>
+  <nav><a href="#how">讲解</a><a href="#download">下载</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <img class="wm" src="assets/wordmark-dark.svg" width="300" height="148" alt="弈秋">
+      <img class="quote" src="assets/quote.svg" width="560" height="87" alt="“使弈秋诲二人弈，其一人专心致志，惟弈秋之为听。”">
+      <p class="tag">算有 AI 之精，讲有名师之明。</p>
+      <p class="lead">下到哪，讲到哪。打谱或者自己摆棋，每一手都讲清楚：好不好、亏几目、为什么、该下在哪。</p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/meow-go/meow-go.github.io/releases/download/v0.2.0/EchoGo_0.2.0_x64-setup.exe">下载 Windows 版</a>
+        <span class="ver">v0.2.0 · 约 134 MB</span>
+      </div>
+    </div>
+    <figure class="film">
+      <video id="film" src="assets/echogo-promo.mp4" poster="assets/promo-poster.jpg" width="340" height="604" autoplay muted loop playsinline preload="metadata" aria-label="宣传片：同一个局面换几手下，讲解跟着变"></video>
+    </figure>
+  </section>
+
+  <section class="feature" id="how">
+    <img class="shot" src="assets/review.jpg" width="2100" height="1350" alt="复盘一盘业余对局：黑 47 手拆二是疑问手，棋盘上标出 A、B 两点，右边是这一手的讲解">
+    <div>
+      <h2>每一手都讲</h2>
+      <p>翻到哪一手就讲哪一手：好棋还是恶手、亏了几目、哪块棋变弱了、应该下在 A 位。</p>
+      <p>点一下，A 位的下法和对手 B 位的应手就在棋盘上逐手摆出来。</p>
+    </div>
+  </section>
+
+  <section class="feature flip">
+    <img class="shot" src="assets/review-2.jpg" width="2100" height="1350" alt="黑 71 手大飞是疑问手：讲解里的依据标签，棋盘照亮相关的一块">
+    <div>
+      <h2>讲的都有依据</h2>
+      <p>讲解由讲解模型根据 KataGo 的推演写成，每段都先核对目数、好坏和 A、B 位置，对不上就不用，换成按规则生成的讲解。</p>
+      <p>点讲解里的标签，比如 <span class="cite">形势</span>，棋盘就亮出它说的那块棋。</p>
+    </div>
+  </section>
+
+  <section class="feature">
+    <img class="shot" src="assets/welcome.jpg" width="2100" height="1350" alt="欢迎页：讲解模型已就绪，在本机离线讲解">
+    <div>
+      <h2>都在你的电脑上</h2>
+      <p>KataGo 和讲解模型都在本机运行，不上传棋谱，下好模型后断网也能用。</p>
+      <p>讲解模型约 2.9 GB，在软件里一键下载，国内走 ModelScope。运行时约占 3.5 GB 显存，不够时软件会先提醒。不下载也能用，讲解按规则生成。</p>
+    </div>
+  </section>
+
+  <section class="download" id="download">
+    <div>
+      <h2>下载</h2>
+      <a class="btn" href="https://github.com/meow-go/meow-go.github.io/releases/download/v0.2.0/EchoGo_0.2.0_x64-setup.exe">下载 Windows 版 v0.2.0</a>
+      <ol>
+        <li>双击安装包。装在当前用户下，不需要管理员权限，可以选安装位置。</li>
+        <li>如果 Windows 提示「已保护你的电脑」，点「更多信息」→「仍要运行」。安装包还没有签名。</li>
+        <li>打开后在欢迎页下载讲解模型，或者直接「摆棋」「打开棋谱」。</li>
+      </ol>
+      <p class="links"><a href="https://github.com/meow-go/meow-go.github.io/releases">所有版本</a><a href="https://www.modelscope.cn/models/scarick/echogo4b">讲解模型（ModelScope）</a><a href="https://huggingface.co/Scarick2003buffalo/echogo_4b">Hugging Face</a></p>
+    </div>
+    <div>
+      <h3>系统要求</h3>
+      <ul>
+        <li>Windows 10 / 11，64 位</li>
+        <li>支持 OpenCL 的显卡，驱动保持较新</li>
+        <li>讲解模型运行时约 3.5 GB 显存，建议 6 GB 及以上的独立显卡</li>
+        <li>磁盘：软件约 220 MB，讲解模型 2.9 GB</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>弈秋 EchoGo · “使弈秋诲二人弈”</span>
+  <span>引擎 <a href="https://github.com/lightvector/KataGo">KataGo</a> · 推理 <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a> · 场景素材 <a href="https://polyhaven.com">Poly Haven</a>（CC0）</span>
+</footer>
+
+<script>
+  // click the film to pause or play it; respect reduced motion
+  const film = document.getElementById('film');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { film.removeAttribute('autoplay'); film.pause(); film.controls = true; }
+  film.addEventListener('click', () => (film.paused ? film.play() : film.pause()));
+</script>
+</body>
+</html>
