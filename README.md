@@ -1,32 +1,57 @@
-<p align="center"><img src="assets/mark.svg" width="96" alt=""></p>
+<p align="center"><img src="assets/icon/yiqiu-lockup.png" width="520" alt="弈秋 EchoGo"></p>
 
 # 弈秋 EchoGo
 
 > “使弈秋诲二人弈，其一人专心致志，惟弈秋之为听。”
 
-算有 AI 之精，讲有名师之明。**下到哪，讲到哪**：打谱或者自己摆棋，每一手都讲清楚：好不好、亏几目、为什么、该下在哪。讲解由本机的讲解模型根据 KataGo 的推演写成，每段都先过事实校验。
+下完一盘棋，最想知道的是哪一手下坏了。围棋 AI 能告诉你胜率掉了多少，却说不出为什么。弈秋把这个「为什么」讲给你听。
+
+打开棋谱或者自己摆棋，KataGo 在你的电脑上推演每一手，本机的讲解模型再把推演出来的事实写成棋手听得懂的话。讲解不报坐标，只说棋理，写完先核对事实，再拿给你看。
 
 - 网页：<https://yiqiu-go.github.io>
-- 下载：[Releases](https://github.com/yiqiu-go/yiqiu-go.github.io/releases)（Windows 10 / 11，64 位）
-- 讲解模型：[ModelScope](https://www.modelscope.cn/models/scarick/echogo4b) · [Hugging Face](https://huggingface.co/Scarick2003buffalo/echogo_4b)（软件里可以一键下载）
+- 下载：[Releases](https://github.com/yiqiu-go/yiqiu-go.github.io/releases/latest)（Windows 10 / 11，64 位）
+- 讲解模型：[ModelScope](https://www.modelscope.cn/models/scarick/echogo4b) · [Hugging Face](https://huggingface.co/Scarick2003buffalo/echogo_4b)（软件里可以直接下载）
 
-这个仓库放项目网页和安装包，软件的源代码不在这里。
+## 从源码运行
 
-## 安装
+需要 Windows 和 Node ≥ 22.12，打包桌面版还需要 Rust（stable）。KataGo 和它的网络不进仓库，放在 `engine/`：
 
-1. 在 [Releases](https://github.com/yiqiu-go/yiqiu-go.github.io/releases) 下载 `EchoGo_x.y.z_x64-setup.exe`，双击安装。装在当前用户下，不需要管理员权限。
-2. 如果 Windows 提示「已保护你的电脑」，点「更多信息」→「仍要运行」。安装包还没有签名。
-3. 打开后在欢迎页下载讲解模型（约 2.9 GB，只需一次），或者直接「摆棋」「打开棋谱」。
+```text
+engine/katago/katago.exe          # KataGo v1.18.0 OpenCL 版解压于此
+engine/b18c384nbt.bin.gz          # kata1-b18c384nbt 网络
+```
 
-## 系统要求
+```bash
+npm install
+npm run dev                       # 浏览器里跑界面，Vite 内置一个转发 KataGo 的接口
+npm test                          # 单元测试
+node test/e2e/app.mjs             # 端到端测试：无头 Edge 驱动真实界面（需先 npm run dev）
+npm run explain -- samples/alphago-lee-g4.sgf --visits 200   # 命令行：出报告和带讲解的 SGF
+```
 
-- Windows 10 / 11，64 位
-- 支持 OpenCL 的显卡，驱动保持较新
-- 讲解模型运行时约 3.5 GB 显存，建议 6 GB 及以上的独立显卡
-- 磁盘：软件约 220 MB，讲解模型 2.9 GB
+桌面安装包由 GitHub Actions 构建：推送 `v*` 标签后，CI 下载 KataGo 和 llama.cpp、打包并发布到 Releases。要在本机打包，照 `.github/workflows/release.yml` 的步骤把它们放进 `src-tauri/katago/` 和 `src-tauri/llama/`，再运行 `npx tauri build --bundles nsis`。
 
-## 致谢
+## 结构
 
-围棋引擎 [KataGo](https://github.com/lightvector/KataGo)，模型推理 [llama.cpp](https://github.com/ggml-org/llama.cpp)，场景素材来自 [Poly Haven](https://polyhaven.com)（CC0）。
+| 位置 | 作用 |
+|---|---|
+| `src/core/` | 规则、SGF、KataGo 协议、事实提取、讲解模板和事实校验（界面与命令行共用） |
+| `src/app/` | 界面：three.js 写实棋盘场景、讲解卡片、时间轴、欢迎页、讲解模型下载 |
+| `src/node/` | 命令行和开发服务器用的 KataGo 进程封装 |
+| `src-tauri/` | 桌面外壳（Tauri 2）：启动 KataGo 和 llama.cpp、读写文件、下载讲解模型并核对 SHA-256、加载前检查显存 |
+| `public/assets/` | 场景素材 |
+| `examples/`、`samples/` | 随安装包分发的示例棋谱 |
+| `licenses/` | 随安装包分发的第三方许可证；升级依赖或引擎版本后运行 `python scripts/notices.py` 重新生成 |
+| `promo/` | 竖屏宣传片的录制和渲染脚本 |
+| `assets/icon/` | 图标和字标的生成脚本 |
+| `site/` | 网页 <https://yiqiu-go.github.io>，推到 `main` 后由 GitHub Actions 发布 |
 
-安装包里所有开源组件的许可证原文，见安装目录下的 `THIRD-PARTY-NOTICES.txt`。
+## 参与
+
+欢迎提 issue 和 PR，做法见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 许可证
+
+代码以 [MIT 许可证](LICENSE) 发布，讲解模型以 Apache License 2.0 发布。随安装包分发的第三方组件（KataGo 及其网络、llama.cpp、字体、three.js、Rust crate 等）各有许可证，原文见 [licenses/](licenses/) 和安装目录下的 `THIRD-PARTY-NOTICES.txt`。场景素材来自 [Poly Haven](https://polyhaven.com) 和 Wikimedia Commons，均为 CC0。
+
+图标、「弈秋」字标和《孟子》题字是项目标识，不在 MIT 授权范围内。

@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弈秋 EchoGo · 围棋讲解</title>
+<meta name="description" content="弈秋把围棋 AI 说不出的「为什么」讲给你听，KataGo 和讲解模型都在你的电脑上运行。">
+<meta property="og:title" content="弈秋 EchoGo">
+<meta property="og:description" content="下完一盘棋，最想知道的是哪一手下坏了。围棋 AI 能告诉你胜率掉了多少，却说不出为什么。弈秋把这个「为什么」讲给你听。">
+<meta property="og:image" content="https://yiqiu-go.github.io/assets/promo-poster.jpg">
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" href="assets/fonts/noto-serif-sc-page.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Hallmark · shape: Workbench · anatomy: try (a desktop app) · genre: editorial · theme: solstice: long-light (the owner's pick of three)
+   fingerprint: Left-margin | Full-bleed with margin reset | Hairline + tinted well + space | Solid | Tightly cropped | Type-unmask
+   layout: twelve columns in a fluid container; every size is Hallmark's at 1440 and grows with the width to 2560 (asked by the owner; waive 44d)
+   hero: Stage, the text on columns 1 to 6, the trailer on 8 to 12 at 75% of the screen tall · footer: statement
+   motion: calm; one type-unmask on the first caption; one ambient loop, the leaves with the trailer, stopped off-screen, the trailer paused
+   under the pointer; no pause control, and it keeps running, slower, under reduced motion (asked by the owner; waive 18) */
+
+/* the display face is subset to this page's own display text (headings, the lede, the quote's source): re-subset it when that copy changes */
+@font-face { font-family: "Noto Serif SC"; src: url(assets/fonts/noto-serif-sc-page.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url(assets/fonts/hanken-grotesk-latin-400.woff2) format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Hanken Grotesk"; src: url(assets/fonts/hanken-grotesk-latin-500.woff2) format("woff2"); font-weight: 500; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Hanken Grotesk"; src: url(assets/fonts/hanken-grotesk-latin-600.woff2) format("woff2"); font-weight: 600; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* Solstice, long light: cream paper, warm brown ink, gold hairlines, one vermilion signal. Hex for browsers on an older
+   engine (several domestic browsers), the same colours in OKLCH where it is supported. */
+:root {
+  --color-paper: #f6e9d5; --color-paper-2: #fbf4e6; --color-paper-3: #ecd8b6;
+  --color-ink: #3a1e0e; --color-ink-2: #523525; --color-muted: #78553c; --color-rule: #e0c69f; --color-rule-ink: #3a1e0e;
+  --color-accent: #c9212e; --color-accent-2: #db3837; --color-accent-ink: #fbf4e6; --color-focus: #c9212e;
+  --color-gold: #de9c31; --color-glow: #ffba67e6; --color-dusk: #f6d9b3; --color-band-ink: #d4c4b1; --color-quote: #3a1e0e;
+}
+@supports (color: oklch(0% 0 0)) {
+  :root {
+    --color-paper: oklch(94% 0.03 80); --color-paper-2: oklch(97% 0.02 85); --color-paper-3: oklch(89% 0.05 80);
+    --color-ink: oklch(27% 0.05 50); --color-ink-2: oklch(36% 0.05 50); --color-muted: oklch(48% 0.06 55);
+    --color-rule: oklch(84% 0.06 78); --color-rule-ink: oklch(27% 0.05 50);
+    --color-accent: oklch(54% 0.2 24); --color-accent-2: oklch(59% 0.2 26); --color-accent-ink: oklch(97% 0.02 85); --color-focus: oklch(54% 0.2 24);
+    --color-gold: oklch(74% 0.14 75); --color-glow: oklch(84% 0.13 68 / 0.9); --color-dusk: oklch(90% 0.06 74);
+    --color-band-ink: color-mix(in oklab, var(--color-paper) 82%, var(--color-ink)); --color-quote: var(--color-ink);
+  }
+}
+:root {
+  --font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+  --font-body: "Hanken Grotesk", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+
+  /* fluid: each size is Hallmark's at 1440 and grows linearly with the width to 2560, then holds */
+  --text-body: clamp(16px, 11.86px + 0.357vw, 22px); --text-small: clamp(15px, 12.14px + 0.268vw, 20px);
+  --text-lead: clamp(18px, 12px + 0.625vw, 30px); --text-btn: clamp(17px, 12.86px + 0.357vw, 21px);
+  --text-section: clamp(28px, 27.14px + 0.893vw, 54px);   /* 40 at 1440: Hallmark's floor, the owner found 52 too big */
+  --space-2xs: clamp(3px, 2.29px + 0.119vw, 6px); --space-xs: clamp(6px, 4.57px + 0.238vw, 11px); --space-sm: clamp(9px, 6.86px + 0.357vw, 17px);
+  --space-md: clamp(12px, 9.14px + 0.476vw, 22px); --space-lg: clamp(18px, 13.71px + 0.714vw, 34px); --space-xl: clamp(30px, 22.86px + 1.19vw, 56px);
+  --space-2xl: clamp(48px, 36.57px + 1.905vw, 90px); --space-3xl: clamp(64px, 54.86px + 2.857vw, 134px);
+  --section-gap-s: clamp(56px, 68.57px + 3.571vw, 168px); --section-gap: clamp(72px, 82.29px + 4.286vw, 202px); --section-gap-l: clamp(96px, 100.57px + 5.238vw, 246px);
+  --gutter: clamp(16px, 2.3px + 4.286vw, 128px); --gap-columns: clamp(16px, 11.43px + 1.429vw, 56px);
+  --wrap: min(100% - 2 * var(--gutter), 2400px);
+  --radius-control: 999px;   /* square everywhere but the control pair */ --nav-h: clamp(56px, 47.4px + 1.429vw, 80px);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { background: var(--color-paper); scroll-behavior: smooth; scrollbar-color: var(--color-rule) var(--color-paper); }
+body { margin: 0; color: var(--color-ink); background: var(--color-paper); font: var(--text-body)/1.7 var(--font-body); font-synthesis: none; caret-color: var(--color-accent); }
+img, video, canvas { display: block; max-width: 100%; height: auto; }
+a { color: var(--color-ink); text-decoration-color: currentColor; text-decoration-thickness: 1px; text-underline-offset: 0.18em; transition: text-decoration-color var(--dur-short) var(--ease-out); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+::selection { background: color-mix(in oklab, var(--color-gold) 40%, transparent); color: var(--color-ink); }
+h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-style: normal; line-height: 1.05; text-wrap: balance; overflow-wrap: anywhere; min-width: 0; }
+h2 { font-size: var(--text-section); letter-spacing: 0.06em; }
+p { margin: 0; text-wrap: pretty; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrap { width: var(--wrap); margin-inline: auto; }
+.cols { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap-columns); }
+
+/* nav: the mark, the name, the action word */
+.nav { height: var(--nav-h); display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); border-bottom: 1.5px solid var(--color-rule-ink); }
+.brand { display: flex; align-items: center; gap: calc(var(--nav-h) * 0.18); color: var(--color-ink); text-decoration: none; font-weight: 600; white-space: nowrap; }
+.brand > img:first-child { width: calc(var(--nav-h) * 0.5); height: auto; }
+/* the wordmark and the quote are masks over the ink, so they take each theme's colour */
+.ink-mask { display: block; background: var(--color-ink); -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+.brand .wm { --src: url(assets/wordmark-dark.svg); height: calc(var(--nav-h) * 0.32); aspect-ratio: 45 / 22; }
+.nav-links { display: flex; align-items: center; gap: var(--space-xl); }
+.nav-gh { position: relative; display: flex; padding: var(--space-xs) var(--space-2xs); color: var(--color-ink); transition: color var(--dur-short) var(--ease-out); }   /* the hero is the download, so the nav carries only the repository */
+.nav-gh svg, .foot .gh { fill: currentColor; flex-shrink: 0; }
+.nav-gh svg { width: calc(var(--nav-h) * 0.36); height: auto; }   /* the GitHub mark (Primer Octicons, MIT), in the ink */
+.foot .gh { width: 1em; height: 1em; margin-right: 0.4em; vertical-align: -0.12em; }
+.nav-gh::before { content: ""; position: absolute; inset: calc(-1 * var(--space-2xs)) calc(-1 * var(--space-sm)); }   /* a 44px target */
+
+/* the one control (Hallmark patterns § Controls): a solid fill; hover one step lighter, press a 1px drop, the ring at once */
+.btn { display: inline-flex; align-items: center; min-height: clamp(48px, 2.9em, 60px); padding: 0 1.65em; border: 1px solid var(--color-accent); border-radius: var(--radius-control); white-space: nowrap; color: var(--color-accent-ink); background: var(--color-accent); font-size: var(--text-btn); font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.btn:active { transform: translateY(1px); }
+@media (hover: hover) {
+  .btn-2:hover { border-color: var(--color-accent); }
+  .nav-gh:hover { color: var(--color-accent); }
+  .btn:hover { background: var(--color-accent-2); border-color: var(--color-accent-2); }
+  a:hover { text-decoration-color: var(--color-accent); }   /* links underline in ink and turn vermilion */
+}
+
+/* hero: one screen, the wordmark, the lede, the download; the trailer on the other columns; leaves falling behind, edge to edge */
+.hero { position: relative; background: radial-gradient(40% 60% at 79% 52%, var(--color-glow), transparent 70%), linear-gradient(to bottom, var(--color-paper), var(--color-dusk)); }   /* a low warm light behind the trailer */
+#leaves { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero-in { position: relative; min-height: calc(100svh - var(--nav-h)); align-items: center; padding-block: var(--space-xl); }
+.hero-copy { grid-column: 1 / span 6; }
+.hero .wordmark { --src: url(assets/wordmark-dark.svg); width: clamp(220px, 25vw, 640px); aspect-ratio: 420 / 207; }
+.lede { margin-top: var(--space-lg); max-width: 30em; font: 500 var(--text-lead)/1.75 var(--font-display); letter-spacing: 0.02em; }
+.cl { white-space: nowrap; }   /* lines break between clauses, never inside one: no stub of a few characters, no phrase cut in two */
+.act { margin-top: var(--space-xl); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
+.act .spec { flex-basis: 100%; color: var(--color-ink-2); font-size: var(--text-small); white-space: nowrap; }
+/* the second action of the control pair: plain type over a 2px underline, quieter than the button */
+.btn-2 { position: relative; color: var(--color-ink); font-size: var(--text-btn); font-weight: 600; text-decoration: none; white-space: nowrap; padding-block: var(--space-2xs); border-bottom: 2px solid currentColor; transition: border-color var(--dur-short) var(--ease-out); }
+.btn-2::before { content: ""; position: absolute; inset: calc(-1 * var(--space-sm)) calc(-1 * var(--space-xs)); }   /* a 44px target */
+.trailer { grid-column: 8 / -1; margin: 0; container-type: inline-size; }
+.trailer video { margin-inline: auto; width: auto; height: 75svh; height: min(75svh, 100cqi * 16 / 9); max-height: 1200px; aspect-ratio: 9 / 16; object-fit: cover; background: var(--color-paper-2); outline: 1px solid var(--color-rule); outline: 1px solid color-mix(in oklab, var(--color-ink) 10%, transparent); outline-offset: -1px; }
+
+/* the moments: a capture each, the name in the margin, one factual caption */
+.moments { padding-block: var(--section-gap-s) var(--section-gap); border-top: 2px solid var(--color-ink); }
+.moment { row-gap: var(--space-md); padding-block: var(--space-2xl); }
+.moment + .moment { border-top: 1px solid var(--color-gold); }
+.moment h2 { grid-column: 1 / span 3; letter-spacing: 0.08em; }
+.moment figure { grid-column: 4 / -1; margin: 0; min-width: 0; }
+.moment img { width: 100%; outline: 1px solid var(--color-rule); outline: 1px solid color-mix(in oklab, var(--color-ink) 10%, transparent); outline-offset: -1px; }
+.moment figcaption { margin-top: var(--space-md); color: var(--color-ink-2); }   /* as wide as the capture above it */
+.moment figcaption b { color: var(--color-ink); font-weight: 600; }
+.js .moment:first-child figcaption p { clip-path: inset(0 100% 0 0); transition: clip-path var(--dur-long) var(--ease-out); }
+.js .moment:first-child figcaption.shown p { clip-path: inset(0 0 0 0); }
+
+/* local: the one brown band, cream on it, the claim as its heading, the facts as a sheet ruled in gold */
+.local { background: var(--color-ink); color: var(--color-paper); padding-block: var(--section-gap-s); }
+.local :focus-visible { outline-color: var(--color-paper); }
+.local-in { row-gap: var(--space-xl); align-items: start; }
+.local-text { grid-column: 1 / span 5; }
+.local-text p { margin-top: var(--space-md); color: var(--color-band-ink); max-width: 30em; }
+.sheet { grid-column: 7 / -1; margin: 0; border-top: 1px solid var(--color-gold); }
+.sheet div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: var(--space-md); padding-block: var(--space-sm); border-bottom: 1px solid var(--color-muted); border-bottom: 1px solid color-mix(in oklab, var(--color-gold) 45%, transparent); }
+.sheet dt { font-weight: 600; }
+.sheet dd { margin: 0; color: var(--color-band-ink); }
+.sheet a { white-space: nowrap; color: var(--color-paper); text-decoration-color: var(--color-gold); }
+.sheet a + a { margin-left: var(--space-md); }
+
+/* the close: the download again, beside one last screen */
+.close { padding-block: var(--section-gap-l) var(--section-gap); row-gap: var(--space-xl); align-items: center; border-top: 2px solid var(--color-ink); }
+.close figure { grid-column: 1 / span 6; margin: 0; }
+.close img { width: 100%; outline: 1px solid var(--color-rule); outline: 1px solid color-mix(in oklab, var(--color-ink) 10%, transparent); outline-offset: -1px; }
+.close-text { grid-column: 8 / -1; }
+.close .btn { margin-top: var(--space-lg); }
+.steps { margin: var(--space-lg) 0 0; padding-left: 1.3em; color: var(--color-ink-2); }
+.steps li + li { margin-top: var(--space-xs); }
+
+/* the footer: a statement (Mencius, the line the name comes from), the links beneath, the credits */
+.foot { padding-block: var(--space-2xl) var(--space-xl); }
+.foot .wrap { border-top: 2px solid var(--color-ink); padding-top: var(--space-2xl); }
+.foot .quote { --src: url(assets/quote.svg); width: min(clamp(320px, 52.8vw, 1200px), 100%); aspect-ratio: 760 / 118; background: var(--color-quote); }
+.foot .src { margin-top: var(--space-sm); color: var(--color-ink-2); font-family: var(--font-display); font-weight: 500; }
+.foot-row { margin-top: var(--space-xl); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs) var(--space-xl); color: var(--color-ink-2); font-size: var(--text-small); }
+.foot a { color: var(--color-ink-2); white-space: nowrap; text-decoration-color: var(--color-rule); }
+.foot .links a + a { margin-left: var(--space-lg); }
+
+@media (max-width: 60rem) {
+  :root { --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; }
+  .hero-copy, .trailer, .moment h2, .moment figure, .local-text, .sheet, .close figure, .close-text { grid-column: 1 / -1; }
+  .hero-in { min-height: 0; row-gap: var(--space-2xl); padding-block: var(--space-2xl) var(--space-xl); }
+  .trailer video { height: auto; width: min(360px, 100%); }
+  .hero { background: radial-gradient(70% 38% at 50% 76%, var(--color-glow), transparent 70%), linear-gradient(to bottom, var(--color-paper), var(--color-dusk)); }   /* the trailer sits below the text */
+  .close figure { order: 2; }
+}
+@media (max-width: 40rem) {
+  :root { --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; }
+  .brand .en { display: none; }
+  .sheet div { grid-template-columns: 4em minmax(0, 1fr); }
+  .cl { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }   /* a phone may be narrower than a long clause: still break at punctuation and spaces first */
+  .lede .cl { white-space: nowrap; }   /* the lede's clauses are short enough */
+}
+@media (prefers-reduced-motion: reduce) {
+  *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .js .moment:first-child figcaption p { clip-path: none; }
+}
+</style>
+<script>
+document.documentElement.classList.add('js');
+</script>
+</head>
+<body>
+<header class="nav wrap">
+  <a class="brand" href="./"><img src="assets/mark.svg" width="34" height="34" alt=""><span class="wm ink-mask" role="img" aria-label="弈秋"></span><span class="en">EchoGo</span></a>
+  <nav class="nav-links" aria-label="站点"><a class="nav-gh" href="https://github.com/yiqiu-go/yiqiu-go.github.io" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg></a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <canvas id="leaves" aria-hidden="true"></canvas>
+    <div class="hero-in wrap cols">
+      <div class="hero-copy">
+        <h1><span class="wordmark ink-mask" role="img" aria-label="弈秋"></span><span class="sr"> EchoGo</span></h1>
+        <p class="lede"><span class="cl">下完一盘棋，</span><span class="cl">最想知道的是哪一手下坏了。</span><span class="cl">围棋 AI 能告诉你胜率掉了多少，</span><span class="cl">却说不出为什么。</span><span class="cl">弈秋把这个「为什么」讲给你听。</span></p>
+        <div class="act">
+          <a class="btn" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/download/v0.2.0/EchoGo_0.2.0_x64-setup.exe">下载 Windows 版</a>
+          <a class="btn-2" href="#moments">看它怎么讲</a>
+          <span class="spec">Windows 10 / 11，134&nbsp;MB</span>
+        </div>
+      </div>
+      <figure class="trailer">
+        <video id="film" src="assets/echogo-promo.mp4" poster="assets/promo-poster.jpg" width="360" height="640" muted loop playsinline preload="metadata" aria-label="30 秒演示：同一个局面试下几手，每一手的讲解都不一样"></video>
+      </figure>
+    </div>
+  </section>
+
+  <section class="moments wrap" id="moments" aria-label="讲解的样子">
+    <article class="moment cols">
+      <h2>落子有声</h2>
+      <figure>
+        <img src="assets/review.jpg" width="2100" height="1350" loading="lazy" alt="一盘业余对局的第 47 手，棋盘上标出 A、B 两点，右边是这一手的讲解">
+        <figcaption><p><b class="cl">黑 47 手拆二。</b><span class="cl">讲解马上指出这是疑问手，</span><span class="cl">亏了 3.7&nbsp;目，</span><span class="cl">应该先在上边 A 位断，</span><span class="cl">B 是白棋的应手。</span></p></figcaption>
+      </figure>
+    </article>
+    <article class="moment cols">
+      <h2>高下自明</h2>
+      <figure>
+        <img src="assets/review-2.jpg" width="2100" height="1350" loading="lazy" alt="第 71 手，下方标尺上的色块标出全盘的失误">
+        <figcaption><p><b class="cl">每一手都按目数评价，</b><span class="cl">从好棋到恶手分成四档。</span><span class="cl">棋盘下的标尺把全盘的失误标成色块，</span><span class="cl">上下方向键可以在失误之间来回跳。</span></p></figcaption>
+      </figure>
+    </article>
+    <article class="moment cols">
+      <h2>一点即通</h2>
+      <figure>
+        <img src="assets/variation.jpg" width="2100" height="1350" loading="lazy" alt="点「摆出」后，A 位的下法在棋盘上逐手摆出">
+        <figcaption><p><span class="cl"><b>「摆出」按钮</b>把 A 位的下法和后续变化，</span><span class="cl">在棋盘上一手一手走给你看。</span><span class="cl">讲解里的标签也能点，</span><span class="cl">棋盘会照亮它说的那块棋。</span></p></figcaption>
+      </figure>
+    </article>
+  </section>
+
+  <section class="local">
+    <div class="local-in wrap cols">
+      <div class="local-text">
+        <h2>棋谱不出你的电脑</h2>
+        <p><span class="cl">KataGo 和讲解模型都在你的电脑上运行，</span><span class="cl">模型下好以后，</span><span class="cl">断网也能讲。</span><span class="cl">模型在软件里下载一次，</span><span class="cl">国内走 ModelScope，</span><span class="cl">加载前会先看显存够不够。</span></p>
+      </div>
+      <dl class="sheet">
+        <div><dt>系统</dt><dd>Windows 10 / 11，64 位</dd></div>
+        <div><dt>显卡</dt><dd><span class="cl">支持 OpenCL；</span><span class="cl">讲解模型约占 3.5&nbsp;GB&nbsp;显存，</span><span class="cl">建议 6&nbsp;GB&nbsp;及以上</span></dd></div>
+        <div><dt>磁盘</dt><dd><span class="cl">软件 220&nbsp;MB，</span><span class="cl">讲解模型 2.9&nbsp;GB</span></dd></div>
+        <div><dt>模型</dt><dd><a href="https://www.modelscope.cn/models/scarick/echogo4b">ModelScope</a><a href="https://huggingface.co/Scarick2003buffalo/echogo_4b">Hugging Face</a></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="close wrap cols" id="download">
+    <figure><img src="assets/welcome.jpg" width="2100" height="1350" loading="lazy" alt="弈秋的欢迎页，讲解模型已就绪"></figure>
+    <div class="close-text">
+      <h2>装上弈秋</h2>
+      <a class="btn" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/download/v0.2.0/EchoGo_0.2.0_x64-setup.exe">下载 Windows 版</a>
+      <ol class="steps">
+        <li><span class="cl">双击安装包。</span><span class="cl">装在当前用户下，</span><span class="cl">不需要管理员权限，</span><span class="cl">可以选安装位置。</span></li>
+        <li><span class="cl">Windows 若提示「已保护你的电脑」，</span><span class="cl">点「更多信息」，</span><span class="cl">再点「仍要运行」。</span><span class="cl">安装包还没有签名。</span></li>
+        <li><span class="cl">在欢迎页下载讲解模型，</span><span class="cl">或者直接「摆棋」「打开棋谱」。</span><span class="cl">安装目录里有几盘示例棋谱。</span></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span class="quote ink-mask" role="img" aria-label="使弈秋诲二人弈，其一人专心致志，惟弈秋之为听。"></span>
+    <p class="src">《孟子·告子上》</p>
+    <div class="foot-row">
+      <p class="links"><a href="https://github.com/yiqiu-go/yiqiu-go.github.io"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>GitHub</a><a href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases">所有版本</a><a href="https://www.modelscope.cn/models/scarick/echogo4b">ModelScope</a><a href="https://huggingface.co/Scarick2003buffalo/echogo_4b">Hugging Face</a></p>
+      <p>围棋引擎 <a href="https://github.com/lightvector/KataGo">KataGo</a>，模型推理 <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a>，场景素材 <a href="https://polyhaven.com">Poly Haven</a>（CC0），字体 Noto Serif SC、Hanken Grotesk（OFL）</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+// The first caption opens like a brush stroke when it comes into view, once: the page's one reveal.
+const first = document.querySelector('.moment figcaption');
+new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { first.classList.add('shown'); io.disconnect(); } }, { threshold: 0.6 }).observe(first);
+
+// Maple leaves (the app's own CC0 cut-outs) drifting behind the hero, drawn only while it is on screen. A leaf takes
+// about half a minute to fall. Under reduced motion they keep falling, fewer and slower (the owner wants the motion).
+(() => {
+  const canvas = document.getElementById('leaves'), ctx = canvas.getContext('2d');
+  const srcs = ['assets/leaf-red.webp', 'assets/leaf-momiji.webp'].map(s => Object.assign(new Image(), { src: s }));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, pace = calm ? 0.6 : 1;
+  let w = 0, h = 0, k = 1, dpr = 1, all = [], last = 0, running = false, ready = false, visible = true;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // k scales the leaves with the screen, like the rest of the page: 1 at 1440 wide
+  const leaf = (top) => ({ x: rnd(0, w), y: top ? rnd(-h, -40) : rnd(-40, h), s: rnd(20, 40) * k, vy: rnd(14, 30) * k * pace, sway: rnd(18, 46) * k,
+    ph: rnd(0, 6.28), sp: rnd(0.3, 0.7) * pace, rot: rnd(0, 6.28), vr: rnd(-0.4, 0.4) * pace, flip: rnd(0, 6.28), vf: rnd(0.4, 0.9) * pace,
+    img: srcs[Math.random() < 0.5 ? 0 : 1] });
+  function size() {
+    const r = canvas.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
+    w = r.width; h = r.height; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    k = Math.min(1.8, Math.max(0.8, w / 1440));
+    all = Array.from({ length: Math.round(Math.min(16, Math.max(5, w / 150)) * (calm ? 0.7 : 1)) }, () => leaf(false));
+    if (!running) draw(0, true);
+  }
+  function draw(t, once) {
+    const dt = once ? 0 : Math.min(0.05, (t - last) / 1000 || 0); last = t;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    for (const l of all) {
+      l.ph += l.sp * dt; l.rot += l.vr * dt; l.flip += l.vf * dt; l.y += l.vy * dt;
+      const x = l.x + Math.sin(l.ph) * l.sway;
+      if (l.y > h + 50) Object.assign(l, leaf(true), { y: -50 });
+      ctx.save(); ctx.translate(x, l.y); ctx.rotate(l.rot); ctx.scale(Math.cos(l.flip), 1);   // turning over as it falls
+      ctx.globalAlpha = 0.85; ctx.drawImage(l.img, -l.s / 2, -l.s / 2, l.s, l.s); ctx.restore();
+    }
+    if (running && !once) requestAnimationFrame(draw);
+  }
+  function update() {
+    const on = ready && visible && !document.hidden;
+    if (on && !running) { running = true; last = performance.now(); requestAnimationFrame(draw); }
+    else if (!on) running = false;
+  }
+  size(); addEventListener('resize', size);
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; update(); }).observe(canvas);
+  document.addEventListener('visibilitychange', update);
+  Promise.all(srcs.map(i => i.decode().catch(() => {}))).then(() => { ready = true; draw(0, true); update(); });
+})();
+
+// The trailer plays while it is on screen and pauses under the pointer, so its commentary can be read.
+const film = document.getElementById('film');
+let seen = false, hover = false;
+const sync = () => (seen && !hover ? film.play().catch(() => {}) : film.pause());
+film.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') { hover = true; sync(); } });
+film.addEventListener('pointerleave', () => { hover = false; sync(); });
+new IntersectionObserver(([e]) => { seen = e.isIntersecting; sync(); }).observe(film);
+</script>
+</body>
+</html>

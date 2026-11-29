@@ -1,0 +1,14 @@
+node_modules/
+engine/
+out/
+*.log
+dist/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/katago/
+data/a/
+data/b/
+data/c/
+__pycache__/
+*.pyc
+src-tauri/llama/
