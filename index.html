@@ -12,8 +12,10 @@
 <!--
   Hallmark · shape: Workbench (real captures carry the page, short factual captions) · anatomy: try (a desktop app)
   fingerprint: Left-margin | Full-bleed with margin reset | Hairline + tinted well + space | Solid | Tightly cropped | Type-unmask
-  theme: custom, locked to the app's own tokens (src/app/style.css, palette 秋香) · motion: falling maple leaves in the hero only,
-  slower under reduced motion, with a button that pauses them and the trailer
+  theme: custom, locked to the app's own tokens (src/app/style.css, palette 秋香)
+  motion: calm. State changes over --dur-short on --ease-out; one type-unmask on the first caption; one ambient loop (the
+  leaves with the trailer) that holds until the script runs, stops off-screen, pauses on hover, on keyboard focus and by a
+  visible control, and under reduced motion holds until the visitor presses 播放动画
   pre-emit critique: P4 H4 E4 S5 R4 V4
 -->
 <style>
@@ -21,20 +23,25 @@
   --color-paper: #e5d8bd; --color-paper-2: #ddcbac; --color-paper-3: #d1b893;
   --color-ink: #302016; --color-ink-2: #48362b; --color-rule: #c4ad86; --color-rule-ink: #302016;
   --color-accent: #125386; --color-accent-2: #2b6aa1; --color-accent-ink: #f6efe2; --color-seal: #b63325;
-  --color-shade: rgb(30 20 10 / 0.18); --color-shade-soft: rgb(30 20 10 / 0.07); --color-accent-shade: rgb(18 83 134 / 0.26);
+  --color-shade: rgb(30 20 10 / 0.18); --color-shade-soft: rgb(30 20 10 / 0.07); --color-focus: #2b6aa1;
   --font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
   --font-body: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   --text-body: 17px; --text-small: 15px; --text-lead: 21px; --text-h2: 34px; --text-moment: 40px;
   --wrap: min(1180px, 100% - 48px);
   --gap-s: 56px; --gap-m: 96px; --gap-l: 136px;
   --radius-control: 12px; --nav-h: 68px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
 }
 * { box-sizing: border-box; }
 html, body { overflow-x: clip; }
 html { background: var(--color-paper); scroll-behavior: smooth; }
 body { margin: 0; color: var(--color-ink); background: var(--color-paper); font: var(--text-body)/1.8 var(--font-body); }
 img, video, canvas { display: block; max-width: 100%; height: auto; }
-a { color: var(--color-accent); }
+a { color: var(--color-accent); text-decoration-thickness: 1px; text-underline-offset: 0.18em; transition: text-decoration-color var(--dur-short) var(--ease-out); }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+::selection { background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: var(--color-ink); }
 h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-style: normal; overflow-wrap: anywhere; min-width: 0; }
 .nb { white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -43,13 +50,23 @@ h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-sty
 .nav { width: var(--wrap); margin: 0 auto; height: var(--nav-h); display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1.5px solid var(--color-rule-ink); }
 .brand { display: flex; align-items: center; gap: 12px; color: var(--color-ink); text-decoration: none; font-weight: 600; white-space: nowrap; }
 .brand .wm { height: 22px; width: auto; }
-.nav-dl { white-space: nowrap; color: var(--color-ink); text-decoration: none; font-weight: 600; padding: 6px 2px; border-bottom: 1.5px solid var(--color-ink); }
-.nav-dl:hover { color: var(--color-accent); border-color: var(--color-accent); }
+.nav-dl { position: relative; white-space: nowrap; color: var(--color-ink); text-decoration: none; font-weight: 600; padding: 6px 2px; border-bottom: 1.5px solid var(--color-ink); transition: border-color var(--dur-short) var(--ease-out); }
+.nav-dl::before { content: ""; position: absolute; inset: -4px -10px; }
 
-.btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 30px; border-radius: var(--radius-control); white-space: nowrap; color: var(--color-accent-ink); background: linear-gradient(180deg, var(--color-accent-2), var(--color-accent)); font-size: 18px; font-weight: 600; text-decoration: none; box-shadow: 0 1px 2px var(--color-shade-soft), 0 10px 24px var(--color-accent-shade); transition: filter 160ms ease-out, transform 120ms ease-out; }
-.btn:hover { filter: brightness(1.07); }
+/* controls, all eight states (Hallmark patterns § Controls): a solid fill; hover one step lighter, press a 1px drop, the ring at once.
+   Loading and disabled are here for completeness; error and success belong to forms, and this page has none. */
+.btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 30px; border: 1px solid var(--color-accent); border-radius: var(--radius-control); white-space: nowrap; color: var(--color-accent-ink); background: var(--color-accent); font-size: 18px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
 .btn:active { transform: translateY(1px); }
-.btn:focus-visible, .nav-dl:focus-visible, a:focus-visible { outline: 3px solid var(--color-accent-2); outline-offset: 3px; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn--quiet { color: var(--color-ink); background: var(--color-paper); background: color-mix(in srgb, var(--color-paper) 88%, transparent); border-color: var(--color-rule); }
+.btn--small { min-height: 32px; padding: 0 12px; font-size: var(--text-small); font-weight: 500; }
+@media (hover: hover) {
+  .nav-dl:hover { border-color: var(--color-accent); }
+  .btn:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-accent-2); border-color: var(--color-accent-2); }
+  .btn--quiet:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-paper-2); border-color: var(--color-rule); }
+  .sheet a:hover, footer a:hover { text-decoration-color: var(--color-accent); }
+}
 
 /* hero: one screen, the wordmark, one sentence, the download; the trailer beside it; leaves falling behind */
 .hero { position: relative; width: var(--wrap); margin: 0 auto; min-height: calc(100svh - var(--nav-h)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 64px; align-items: center; padding: 40px 0; }
@@ -60,10 +77,10 @@ h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-sty
 .act { margin-top: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
 .act .spec { color: var(--color-ink-2); white-space: nowrap; }
 .trailer { margin: 0; justify-self: end; }
-.trailer video { width: 360px; aspect-ratio: 9 / 16; object-fit: cover; background: var(--color-paper-2); border: 1px solid var(--color-rule); box-shadow: 0 30px 70px var(--color-shade); cursor: pointer; }
-.motion { position: absolute; right: 12px; bottom: 12px; padding: 3px 12px; border: 1px solid var(--color-rule); border-radius: 999px; background: color-mix(in srgb, var(--color-paper) 88%, transparent); color: var(--color-ink); font: 500 var(--text-small)/1.5 var(--font-body); cursor: pointer; }
-.motion:hover { border-color: var(--color-ink-2); }
-.motion:focus-visible { outline: 3px solid var(--color-accent-2); outline-offset: 3px; }
+.trailer video { width: 360px; aspect-ratio: 9 / 16; object-fit: cover; background: var(--color-paper-2); border: 1px solid var(--color-rule); box-shadow: 0 30px 70px var(--color-shade); }
+.motion { position: absolute; right: 12px; bottom: 12px; }
+.motion::before { content: ""; position: absolute; inset: -8px -4px; }   /* a 44px target */
+html:not(.js) .motion { display: none; }
 
 /* the moments: a capture each, the name in the margin, one factual caption */
 .moments { width: var(--wrap); margin: 0 auto; padding: var(--gap-s) 0 var(--gap-m); }
@@ -74,7 +91,7 @@ h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-sty
 .moment img { width: 100%; border: 1px solid var(--color-rule); box-shadow: 0 18px 48px var(--color-shade-soft); }
 .moment figcaption { margin-top: 20px; max-width: 40em; color: var(--color-ink-2); }
 .moment figcaption b { color: var(--color-ink); font-weight: 600; }
-.js .moment:first-child figcaption p { clip-path: inset(0 100% 0 0); transition: clip-path 1100ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.js .moment:first-child figcaption p { clip-path: inset(0 100% 0 0); transition: clip-path var(--dur-long) var(--ease-out); }
 .js .moment:first-child figcaption.shown p { clip-path: inset(0 0 0 0); }
 
 /* local: a tinted well, the claim as its heading, the facts as a sheet */
@@ -86,7 +103,7 @@ h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-sty
 .sheet div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--color-rule); }
 .sheet dt { font-weight: 600; }
 .sheet dd { margin: 0; color: var(--color-ink-2); }
-.sheet a { white-space: nowrap; }
+.sheet a { white-space: nowrap; text-decoration-color: color-mix(in srgb, var(--color-accent) 40%, transparent); }
 .sheet a + a { margin-left: 18px; }
 
 /* the close: the download again, beside one last screen */
@@ -103,7 +120,7 @@ h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-sty
 .quote p { margin: 18px 0 0; color: var(--color-ink-2); font-family: var(--font-display); }
 
 footer { width: var(--wrap); margin: 0 auto; padding: 24px 0 40px; border-top: 1px solid var(--color-rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; color: var(--color-ink-2); font-size: var(--text-small); }
-footer a { color: var(--color-ink-2); white-space: nowrap; }
+footer a { color: var(--color-ink-2); white-space: nowrap; text-decoration-color: var(--color-rule); }
 footer p { margin: 0; }
 
 @media (max-width: 900px) {
@@ -122,7 +139,8 @@ footer p { margin: 0; }
   .sheet div { grid-template-columns: 4em minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .js .moment:first-child figcaption p { clip-path: none; }
 }
 </style>
 <script>document.documentElement.classList.add('js');</script>
@@ -145,8 +163,8 @@ footer p { margin: 0; }
       </div>
     </div>
     <figure class="trailer">
-      <video id="film" src="assets/echogo-promo.mp4" poster="assets/promo-poster.jpg" width="360" height="640" autoplay muted loop playsinline preload="metadata" aria-label="30 秒演示：同一个局面试下几手，每一手的讲解都不一样"></video>
-      <button id="motion" class="motion" type="button">暂停动画</button>
+      <video id="film" src="assets/echogo-promo.mp4" poster="assets/promo-poster.jpg" width="360" height="640" muted loop playsinline preload="metadata" aria-label="30 秒演示：同一个局面试下几手，每一手的讲解都不一样"></video>
+      <button id="motion" class="btn btn--quiet btn--small motion" type="button">暂停动画</button>
     </figure>
   </section>
 
@@ -214,32 +232,24 @@ footer p { margin: 0; }
 </footer>
 
 <script>
-// Motion: the trailer plays and maple leaves drift down behind the hero. When the system asks for less
-// motion they still move, gentler: fewer leaves, falling and turning slower. The button, or a click on the
-// trailer, pauses both, and the page remembers it.
-const film = document.getElementById('film'), motion = document.getElementById('motion');
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let still = false;
-try { still = localStorage.getItem('echogo.motion') === 'off'; } catch {}
-
-// The first caption opens like a brush stroke when it comes into view (once).
+// The first caption opens like a brush stroke when it comes into view, once: the page's one reveal.
 const first = document.querySelector('.moment figcaption');
 new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { first.classList.add('shown'); io.disconnect(); } }, { threshold: 0.6 }).observe(first);
 
-// Maple leaves (the app's own CC0 cut-outs), a few at a time; drawn only while the hero is on screen.
+// Maple leaves (the app's own CC0 cut-outs), a few at a time, drawn only while the hero is on screen. Slow on
+// purpose: a leaf takes half a minute to fall, sways over 9 to 20 s and turns over every 7 to 16 s.
 const leaves = (() => {
   const canvas = document.getElementById('leaves'), ctx = canvas.getContext('2d');
   const srcs = ['assets/leaf-red.webp', 'assets/leaf-momiji.webp'].map(s => Object.assign(new Image(), { src: s }));
-  const pace = calm ? 0.6 : 1;
   let w = 0, h = 0, dpr = 1, all = [], last = 0, running = false, wanted = false, ready = false, visible = true;
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const leaf = (top) => ({ x: rnd(0, w), y: top ? rnd(-h, -40) : rnd(-40, h), s: rnd(20, 40), vy: rnd(14, 30) * pace, sway: rnd(18, 46),
-    ph: rnd(0, 6.28), sp: rnd(0.4, 0.9) * pace, rot: rnd(0, 6.28), vr: rnd(-0.6, 0.6) * pace, flip: rnd(0, 6.28), vf: rnd(0.8, 1.8) * pace,
+  const leaf = (top) => ({ x: rnd(0, w), y: top ? rnd(-h, -40) : rnd(-40, h), s: rnd(20, 40), vy: rnd(14, 30), sway: rnd(18, 46),
+    ph: rnd(0, 6.28), sp: rnd(0.3, 0.7), rot: rnd(0, 6.28), vr: rnd(-0.4, 0.4), flip: rnd(0, 6.28), vf: rnd(0.4, 0.9),
     img: srcs[Math.random() < 0.5 ? 0 : 1] });
   function size() {
     const r = canvas.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
     w = r.width; h = r.height; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-    const n = Math.round(Math.min(12, Math.max(5, w / 140)) * (calm ? 0.7 : 1));
+    const n = Math.round(Math.min(12, Math.max(5, w / 140)));
     all = Array.from({ length: n }, () => leaf(false));
     if (!running) draw(0, true);
   }
@@ -267,20 +277,31 @@ const leaves = (() => {
   return { play(on) { wanted = on; update(); } };
 })();
 
-function apply() {
-  motion.textContent = still ? '播放动画' : '暂停动画';
-  if (still) film.pause(); else film.play().catch(() => {});
-  leaves.play(!still);
+// The leaves and the trailer are the page's one ambient loop (Hallmark patterns § A loop that can pause): still
+// until this script runs, stopped off-screen, the trailer paused while the mouse or keyboard focus is on it, and a
+// visible button that pauses and plays both, remembered. Under reduced motion the loop starts held: nothing
+// moves and the button reads 播放动画 until the visitor presses it.
+const trailer = document.querySelector('.trailer'), film = document.getElementById('film'), toggle = document.getElementById('motion');
+let saved = null;
+try { saved = localStorage.getItem('echogo.motion'); } catch {}
+const loop = { held: saved ? saved === 'off' : matchMedia('(prefers-reduced-motion: reduce)').matches, seen: false, hover: false, focus: false };
+function sync() {
+  if (!loop.held && loop.seen && !loop.hover && !loop.focus) film.play().catch(() => {}); else film.pause();
+  leaves.play(!loop.held);
+  const label = loop.held ? '播放动画' : '暂停动画';
+  if (toggle.textContent !== label) toggle.textContent = label;   // rewriting it mid-press would swallow the click
 }
-function toggle() {
-  still = !still;
-  try { localStorage.setItem('echogo.motion', still ? 'off' : 'on'); } catch {}
-  apply();
-}
-motion.addEventListener('click', toggle);
-film.addEventListener('click', toggle);
-if (still) film.removeAttribute('autoplay');
-apply();
+toggle.addEventListener('click', () => {
+  loop.held = !loop.held;
+  try { localStorage.setItem('echogo.motion', loop.held ? 'off' : 'on'); } catch {}
+  sync();
+});
+trailer.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') { loop.hover = true; sync(); } });
+trailer.addEventListener('pointerleave', () => { loop.hover = false; sync(); });
+trailer.addEventListener('focusin', e => { loop.focus = e.target.matches(':focus-visible'); sync(); });
+trailer.addEventListener('focusout', () => { loop.focus = false; sync(); });
+new IntersectionObserver(([e]) => { loop.seen = e.isIntersecting; sync(); }).observe(film);
+sync();
 </script>
 </body>
 </html>
