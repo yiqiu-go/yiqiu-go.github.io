@@ -12,7 +12,8 @@
 <!--
   Hallmark · shape: Workbench (real captures carry the page, short factual captions) · anatomy: try (a desktop app)
   fingerprint: Left-margin | Full-bleed with margin reset | Hairline + tinted well + space | Solid | Tightly cropped | Type-unmask
-  theme: custom, locked to the app's own tokens (src/app/style.css, palette 秋香) · motion: falling maple leaves in the hero only
+  theme: custom, locked to the app's own tokens (src/app/style.css, palette 秋香) · motion: falling maple leaves in the hero only,
+  slower under reduced motion, with a button that pauses them and the trailer
   pre-emit critique: P4 H4 E4 S5 R4 V4
 -->
 <style>
@@ -60,6 +61,9 @@ h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-sty
 .act .spec { color: var(--color-ink-2); white-space: nowrap; }
 .trailer { margin: 0; justify-self: end; }
 .trailer video { width: 360px; aspect-ratio: 9 / 16; object-fit: cover; background: var(--color-paper-2); border: 1px solid var(--color-rule); box-shadow: 0 30px 70px var(--color-shade); cursor: pointer; }
+.motion { position: absolute; right: 12px; bottom: 12px; padding: 3px 12px; border: 1px solid var(--color-rule); border-radius: 999px; background: color-mix(in srgb, var(--color-paper) 88%, transparent); color: var(--color-ink); font: 500 var(--text-small)/1.5 var(--font-body); cursor: pointer; }
+.motion:hover { border-color: var(--color-ink-2); }
+.motion:focus-visible { outline: 3px solid var(--color-accent-2); outline-offset: 3px; }
 
 /* the moments: a capture each, the name in the margin, one factual caption */
 .moments { width: var(--wrap); margin: 0 auto; padding: var(--gap-s) 0 var(--gap-m); }
@@ -119,7 +123,6 @@ footer p { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .js .moment:first-child figcaption p { clip-path: none; transition: none; }
 }
 </style>
 <script>document.documentElement.classList.add('js');</script>
@@ -143,6 +146,7 @@ footer p { margin: 0; }
     </div>
     <figure class="trailer">
       <video id="film" src="assets/echogo-promo.mp4" poster="assets/promo-poster.jpg" width="360" height="640" autoplay muted loop playsinline preload="metadata" aria-label="30 秒演示：同一个局面试下几手，每一手的讲解都不一样"></video>
+      <button id="motion" class="motion" type="button">暂停动画</button>
     </figure>
   </section>
 
@@ -210,50 +214,73 @@ footer p { margin: 0; }
 </footer>
 
 <script>
-// The trailer: click to pause or play; still, with controls, when the reader asks for less motion.
-const film = document.getElementById('film');
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (still) { film.removeAttribute('autoplay'); film.pause(); film.controls = true; }
-film.addEventListener('click', () => { if (!still) film.paused ? film.play() : film.pause(); });
+// Motion: the trailer plays and maple leaves drift down behind the hero. When the system asks for less
+// motion they still move, gentler: fewer leaves, falling and turning slower. The button, or a click on the
+// trailer, pauses both, and the page remembers it.
+const film = document.getElementById('film'), motion = document.getElementById('motion');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let still = false;
+try { still = localStorage.getItem('echogo.motion') === 'off'; } catch {}
 
 // The first caption opens like a brush stroke when it comes into view (once).
 const first = document.querySelector('.moment figcaption');
 new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { first.classList.add('shown'); io.disconnect(); } }, { threshold: 0.6 }).observe(first);
 
-// Maple leaves drifting down behind the hero (the app's own CC0 cut-outs), a few at a time.
-(() => {
+// Maple leaves (the app's own CC0 cut-outs), a few at a time; drawn only while the hero is on screen.
+const leaves = (() => {
   const canvas = document.getElementById('leaves'), ctx = canvas.getContext('2d');
   const srcs = ['assets/leaf-red.webp', 'assets/leaf-momiji.webp'].map(s => Object.assign(new Image(), { src: s }));
-  let w = 0, h = 0, dpr = 1, leaves = [], last = 0, running = false;
+  const pace = calm ? 0.6 : 1;
+  let w = 0, h = 0, dpr = 1, all = [], last = 0, running = false, wanted = false, ready = false, visible = true;
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const leaf = (top) => ({ x: rnd(0, w), y: top ? rnd(-h, -40) : rnd(-40, h), s: rnd(20, 40), vy: rnd(14, 30), sway: rnd(18, 46),
-    ph: rnd(0, 6.28), sp: rnd(0.4, 0.9), rot: rnd(0, 6.28), vr: rnd(-0.6, 0.6), flip: rnd(0, 6.28), vf: rnd(0.8, 1.8), img: srcs[Math.random() < 0.5 ? 0 : 1] });
+  const leaf = (top) => ({ x: rnd(0, w), y: top ? rnd(-h, -40) : rnd(-40, h), s: rnd(20, 40), vy: rnd(14, 30) * pace, sway: rnd(18, 46),
+    ph: rnd(0, 6.28), sp: rnd(0.4, 0.9) * pace, rot: rnd(0, 6.28), vr: rnd(-0.6, 0.6) * pace, flip: rnd(0, 6.28), vf: rnd(0.8, 1.8) * pace,
+    img: srcs[Math.random() < 0.5 ? 0 : 1] });
   function size() {
     const r = canvas.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
     w = r.width; h = r.height; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-    const n = Math.round(Math.min(12, Math.max(5, w / 140)));
-    leaves = Array.from({ length: n }, () => leaf(false));
+    const n = Math.round(Math.min(12, Math.max(5, w / 140)) * (calm ? 0.7 : 1));
+    all = Array.from({ length: n }, () => leaf(false));
+    if (!running) draw(0, true);
   }
-  function draw(t) {
-    const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+  function draw(t, once) {
+    const dt = once ? 0 : Math.min(0.05, (t - last) / 1000 || 0); last = t;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-    for (const l of leaves) {
+    for (const l of all) {
       l.ph += l.sp * dt; l.rot += l.vr * dt; l.flip += l.vf * dt; l.y += l.vy * dt;
       const x = l.x + Math.sin(l.ph) * l.sway;
       if (l.y > h + 50) Object.assign(l, leaf(true), { y: -50 });
       ctx.save(); ctx.translate(x, l.y); ctx.rotate(l.rot); ctx.scale(Math.cos(l.flip), 1);   // turning over as it falls
       ctx.globalAlpha = 0.85; ctx.drawImage(l.img, -l.s / 2, -l.s / 2, l.s, l.s); ctx.restore();
     }
-    if (running) requestAnimationFrame(draw);
+    if (running && !once) requestAnimationFrame(draw);
   }
-  const play = on => { if (on && !running) { running = true; last = performance.now(); requestAnimationFrame(draw); } else if (!on) running = false; };
+  function update() {
+    const on = wanted && ready && visible && !document.hidden;
+    if (on && !running) { running = true; last = performance.now(); requestAnimationFrame(draw); }
+    else if (!on) running = false;
+  }
   size(); addEventListener('resize', size);
-  if (still) { Promise.all(srcs.map(i => i.decode().catch(() => {}))).then(() => { running = false; draw(performance.now()); }); return; }   // a few leaves, at rest
-  let visible = true;
-  new IntersectionObserver(es => { visible = es[0].isIntersecting; play(visible && !document.hidden); }).observe(canvas);
-  document.addEventListener('visibilitychange', () => play(visible && !document.hidden));
-  Promise.all(srcs.map(i => i.decode().catch(() => {}))).then(() => play(visible && !document.hidden));
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; update(); }).observe(canvas);
+  document.addEventListener('visibilitychange', update);
+  Promise.all(srcs.map(i => i.decode().catch(() => {}))).then(() => { ready = true; draw(0, true); update(); });
+  return { play(on) { wanted = on; update(); } };
 })();
+
+function apply() {
+  motion.textContent = still ? '播放动画' : '暂停动画';
+  if (still) film.pause(); else film.play().catch(() => {});
+  leaves.play(!still);
+}
+function toggle() {
+  still = !still;
+  try { localStorage.setItem('echogo.motion', still ? 'off' : 'on'); } catch {}
+  apply();
+}
+motion.addEventListener('click', toggle);
+film.addEventListener('click', toggle);
+if (still) film.removeAttribute('autoplay');
+apply();
 </script>
 </body>
 </html>
