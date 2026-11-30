@@ -333,8 +333,8 @@ const mapleLeaves = ['assets/leaf-red.webp', 'assets/leaf-momiji.webp'];
     const calm = reduced.matches;
     const { clientX: x, clientY: y, timeStamp: time } = event;
     const dx = previous ? x - previous.x : 0;
-    if (previous && (time - previous.time < (calm ? 650 : 125) || Math.hypot(dx, y - previous.y) < 16)) return;
-    if (layer.childElementCount >= (calm ? 2 : 14)) return;
+    if (previous && (time - previous.time < 125 || Math.hypot(dx, y - previous.y) < 16)) return;
+    if (layer.childElementCount >= 14) return;
     previous = { x, y, time };
 
     const size = 24 + Math.random() * 11;
