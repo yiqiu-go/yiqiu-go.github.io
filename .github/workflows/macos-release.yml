@@ -56,18 +56,19 @@ jobs:
           codesign --force --deep --sign - "$app"
           codesign --verify --deep --strict "$app"
           "$res/llama/llama-server" --version
-          python3 scripts/smoke-macos.py "$app"
-          mkdir "$RUNNER_TEMP/image"
-          ditto "$app" "$RUNNER_TEMP/image/EchoGo.app"
-          ln -s /Applications "$RUNNER_TEMP/image/Applications"
-          hdiutil create -volname EchoGo -srcfolder "$RUNNER_TEMP/image" -format UDZO EchoGo_0.2.3_arm64.dmg
-          hdiutil verify EchoGo_0.2.3_arm64.dmg
-          shasum -a 256 EchoGo_0.2.3_arm64.dmg > SHA256SUMS.txt
+          zip=EchoGo_0.2.3_arm64.zip
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
+          mkdir "$RUNNER_TEMP/unpacked"
+          ditto -x -k "$zip" "$RUNNER_TEMP/unpacked"
+          codesign --verify --deep --strict "$RUNNER_TEMP/unpacked/EchoGo.app"
+          "$RUNNER_TEMP/unpacked/EchoGo.app/Contents/Resources/llama/llama-server" --version
+          python3 scripts/smoke-macos.py "$RUNNER_TEMP/unpacked/EchoGo.app"
+          shasum -a 256 "$zip" > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: echogo-macos
           path: |
-            EchoGo_0.2.3_arm64.dmg
+            EchoGo_0.2.3_arm64.zip
             SHA256SUMS.txt
           retention-days: 3
   publish:
@@ -81,10 +82,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: echogo-macos
-      - name: Publish DMG and its checksum
+      - name: Publish macOS app archive and its checksum
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" EchoGo_0.2.3_arm64.dmg SHA256SUMS.txt \
+          gh release create "$GITHUB_REF_NAME" EchoGo_0.2.3_arm64.zip SHA256SUMS.txt \
             --verify-tag --title '弈秋 EchoGo 0.2.3 · macOS（Apple Silicon）' --notes-file RELEASE_MACOS.md --latest=false
