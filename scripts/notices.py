@@ -103,6 +103,9 @@ LLAMA_PARTS = [
 # The crate webview2-com-sys links Microsoft's WebView2 loader into echogo.exe; the text is the SDK's
 # LICENSE.txt and NOTICE.txt (NuGet package Microsoft.Web.WebView2).
 APP_PARTS = [
+    ('KaTrain stone sounds (stone1.wav to stone5.wav)', 'echogo.exe (embedded)',
+     'https://github.com/sanderland/katrain/tree/f4981cf905cece90085ce4e3967415d0c16d525f/katrain/sounds',
+     'MIT', 'katrain-stone-sounds.txt'),
     ('Microsoft WebView2 SDK loader (WebView2LoaderStatic), linked into echogo.exe', 'echogo.exe',
      'https://www.nuget.org/packages/Microsoft.Web.WebView2', 'BSD-style license of Microsoft', 'webview2-sdk.txt'),
 ]

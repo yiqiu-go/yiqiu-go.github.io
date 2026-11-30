@@ -22,6 +22,7 @@ import { decodeSgf, pickSgf, saveText } from './files.ts';
 import { Ruler } from './ruler.ts';
 import { WelcomeScene } from './scene.ts';
 import { Music } from './music.ts';
+import { StoneSound } from './stone-sound.ts';
 import { ModelDownload, MODEL_BYTES, SOURCES, type Source } from './model.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -59,6 +60,7 @@ const pref = {
   get(k: string, d: string): string { try { return localStorage.getItem('echogo.' + k) ?? d; } catch { return d; } },
   set(k: string, v: string): void { try { localStorage.setItem('echogo.' + k, v); } catch { /* not remembered */ } },
 };
+const stoneSound = new StoneSound(pref.get('stones', 'on') === 'on');
 
 // Motion: the system's wish, or the user's own. It starts on: many people turn Windows' animations off
 // for speed, not because they want a still app.
@@ -195,7 +197,7 @@ function finishedFacts(): Facts[] {
 // ---------- navigation ----------
 
 let focusTimer = 0;
-function goto(at: number): void {
+function goto(at: number, sound = true): void {
   if (!S.game) return;
   const from = S.at;
   S.at = Math.max(0, Math.min(S.game.moves.length, at));
@@ -203,6 +205,7 @@ function goto(at: number): void {
   view.setHover(null, 0);
   // stepping one move forward sets the stone down; jumping just shows the position
   view.setPosition(S.replay!.boards[S.at].cells, S.last[S.at], !reduced && S.at === from + 1);
+  if (sound && S.at === from + 1 && S.last[S.at] >= 0) stoneSound.play();
   view.setTerritory(S.territory ? S.ana?.turns[S.at]?.result.ownership ?? null : null);
   $('move-no').textContent = String(S.at);
   ruler.setCursor(S.at);
@@ -237,7 +240,7 @@ function undo(): void {
   if (!S.free || !g || !g.moves.length) return;
   g.moves = g.moves.slice(0, -1);
   edited(g.moves.length);
-  goto(g.moves.length);
+  goto(g.moves.length, false);
 }
 
 /** Moves after position `keep` changed: new boards; keep the analysis and texts of positions up to it. */
@@ -660,7 +663,10 @@ function playLine(startAt: number, line: string[], first: Color): void {
     if (k >= pv.length) { S.varTimer = 0; return; }
     const p = pv[k] === 'pass' ? null : fromGtp(pv[k], n);
     if (b.play(p, color) === null) { S.varTimer = 0; return; }
-    if (p) ghosts.push({ idx: b.idx(p.x, p.y), color: b.cells[b.idx(p.x, p.y)], num: k + 1 });
+    if (p) {
+      ghosts.push({ idx: b.idx(p.x, p.y), color: b.cells[b.idx(p.x, p.y)], num: k + 1 });
+      stoneSound.play();
+    }
     view.showVariation(b.cells, ghosts.filter(gh => b.cells[gh.idx] === gh.color), !reduced);
     color = color === 'B' ? 'W' : 'B';
     k++;
@@ -865,6 +871,11 @@ sysReduce.addEventListener('change', () => { applyMotion(); welcome.setReduced(r
   const music = new Music(on);
   onSwitch('sw-music', v => { pref.set('music', v ? 'on' : 'off'); music.set(v); });
 }
+$('sw-stones').setAttribute('aria-checked', String(stoneSound.enabled));
+onSwitch('sw-stones', on => {
+  pref.set('stones', on ? 'on' : 'off');
+  stoneSound.set(on);
+});
 
 // ---------- the commentary model: downloaded once, or a file of one's own ----------
 
