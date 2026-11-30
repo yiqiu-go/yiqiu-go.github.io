@@ -40,10 +40,9 @@ npm run explain -- samples/alphago-lee-g4.sgf --visits 200   # 命令行：出�
 | `src/node/` | 命令行和开发服务器用的 KataGo 进程封装 |
 | `src-tauri/` | 桌面外壳（Tauri 2）：启动 KataGo 和 llama.cpp、读写文件、下载讲解模型并核对 SHA-256、加载前检查显存 |
 | `public/assets/` | 场景素材 |
-| `public/music/` | 背景音乐，App 和宣传片共用；网页用 `site/assets/music/` 里的同一份 |
+| `public/music/` | 背景音乐；网页用 `site/assets/music/` 里的同一份 |
 | `examples/`、`samples/` | 随安装包分发的示例棋谱 |
 | `licenses/` | 随安装包分发的第三方许可证；升级依赖或引擎版本后运行 `python scripts/notices.py` 重新生成 |
-| `promo/` | 竖屏宣传片的录制和渲染脚本 |
 | `assets/icon/` | 图标和字标的生成脚本 |
 | `site/` | 网页 <https://yiqiu-go.github.io>，推到 `main` 后由 GitHub Actions 发布 |
 
@@ -54,5 +53,3 @@ npm run explain -- samples/alphago-lee-g4.sgf --visits 200   # 命令行：出�
 ## 许可证
 
 代码以 [MIT 许可证](LICENSE) 发布，讲解模型以 Apache License 2.0 发布。随安装包分发的第三方组件（KataGo 及其网络、llama.cpp、字体、three.js、Rust crate 等）各有许可证，原文见 [licenses/](licenses/) 和安装目录下的 `THIRD-PARTY-NOTICES.txt`。场景素材来自 [Poly Haven](https://polyhaven.com) 和 Wikimedia Commons，均为 CC0。
-
-图标、「弈秋」字标和《孟子》题字是项目标识，不在 MIT 授权范围内。背景音乐《Go Board Serenity》《听泉观石》由项目作者用 Suno 制作，也不在 MIT 授权范围内。

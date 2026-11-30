@@ -1,5 +1,4 @@
 // What the commentary model reads for one move: the system prompt, the marked board and the facts.
-// The app and the promo recorder build it with this same code.
 import type { Board } from './board.ts';
 import type { Facts } from './facts.ts';
 import { boardText, moveContext, moveInput, type MoveInput } from './prompt.ts';
