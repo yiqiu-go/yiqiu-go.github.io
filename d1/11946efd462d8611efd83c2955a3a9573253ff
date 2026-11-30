@@ -1,0 +1,16 @@
+site/googlec94baff0701af833.html
+  h_dc9dea4500333c 1
+site/index.html
+  h_dc9dea4500333c 6-8,253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d111946efd462d8611efd83c2955a3a9573253ff",
+  "prompts": {},
+  "humans": {
+    "h_dc9dea4500333c": {
+      "author": "Kairui Shi <kairui.shi@antgroup.com>"
+    }
+  }
+}
