@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>弈秋 EchoGo（Yiqiu Go）· 围棋 AI 复盘与中文讲解</title>
-<meta name="description" content="弈秋 EchoGo（Yiqiu Go）是 Windows 上的本地围棋 AI 复盘软件。用 KataGo 分析棋谱，再用中文讲清一手棋的方向、得失和变化。可下载桌面版，或先看三盘实战讲解。">
+<meta name="description" content="弈秋 EchoGo（Yiqiu Go）是适用于 Windows 和 Apple Silicon Mac 的本地围棋 AI 复盘软件。用 KataGo 分析棋谱，再用中文讲清一手棋的方向、得失和变化。可下载桌面版，或先看三盘实战讲解。">
 <meta property="og:title" content="弈秋 EchoGo（Yiqiu Go）· 围棋 AI 复盘与中文讲解">
 <meta property="og:description" content="从业余级位、业余段位到 AlphaGo 对李世石，看看弈秋如何用目数、选点和变化图讲解一手棋。">
 <meta property="og:image" content="https://yiqiu-go.github.io/assets/example-pro.jpg">
@@ -203,8 +203,9 @@ document.documentElement.classList.add('js');
         <p class="lede"><span class="cl">下完一盘棋，</span><span class="cl">最想知道的是哪一手下坏了。</span><span class="cl">KataGo 给出目数、胜率和参考变化，</span><span class="cl">弈秋把分析里的「为什么」讲给你听。</span></p>
         <div class="act">
           <a class="btn" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/download/v0.2.3/EchoGo_0.2.3_x64-setup.exe">下载 Windows 版</a>
+          <a class="btn-2" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/macos-v0.2.3-2">下载 Mac 版</a>
           <a class="btn-2" href="#moments">看它怎么讲</a>
-          <span class="spec">Windows 10 / 11，v0.2.3</span>
+          <span class="spec">v0.2.3</span>
         </div>
       </div>
       <figure class="trailer">
@@ -250,12 +251,12 @@ document.documentElement.classList.add('js');
     <div class="local-in wrap cols">
       <div class="local-text">
         <h2>棋谱不出你的电脑</h2>
-        <p><span class="cl">弈秋 EchoGo（Yiqiu Go）在本机完成围棋 AI 复盘。</span><span class="cl">KataGo 和讲解模型准备好以后，</span><span class="cl">断网也能讲。</span><span class="cl">模型在软件里下载一次，</span><span class="cl">国内走 ModelScope，</span><span class="cl">加载前会先看显存够不够。</span></p>
+        <p><span class="cl">弈秋 EchoGo（Yiqiu Go）在本机完成围棋 AI 复盘。</span><span class="cl">KataGo 和讲解模型准备好以后，</span><span class="cl">断网也能讲。</span><span class="cl">模型在软件里下载一次，</span><span class="cl">国内可选 ModelScope。</span></p>
       </div>
       <dl class="sheet">
-        <div><dt>系统</dt><dd>Windows 10 / 11，64 位</dd></div>
-        <div><dt>显卡</dt><dd><span class="cl">支持 OpenCL；</span><span class="cl">讲解模型约占 3.5&nbsp;GB&nbsp;显存，</span><span class="cl">建议 6&nbsp;GB&nbsp;及以上</span></dd></div>
-        <div><dt>磁盘</dt><dd><span class="cl">软件 220&nbsp;MB，</span><span class="cl">讲解模型 2.9&nbsp;GB</span></dd></div>
+        <div><dt>系统</dt><dd>Windows 10 / 11（64 位）或 macOS 14 及以上（M 系列芯片）</dd></div>
+        <div><dt>Windows 显卡</dt><dd><span class="cl">支持 OpenCL；</span><span class="cl">讲解模型约占 3.5&nbsp;GB&nbsp;显存，</span><span class="cl">建议 6&nbsp;GB&nbsp;及以上</span></dd></div>
+        <div><dt>磁盘</dt><dd><span class="cl">安装包约 143&nbsp;MB（Windows）或 144&nbsp;MB（Mac），</span><span class="cl">讲解模型 2.9&nbsp;GB</span></dd></div>
         <div><dt>模型</dt><dd><a href="https://www.modelscope.cn/models/scarick/echogo4b">ModelScope</a><a href="https://huggingface.co/Scarick2003buffalo/echogo_4b">Hugging Face</a></dd></div>
       </dl>
     </div>
@@ -266,8 +267,10 @@ document.documentElement.classList.add('js');
     <div class="close-text">
       <h2>装上弈秋</h2>
       <a class="btn" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/download/v0.2.3/EchoGo_0.2.3_x64-setup.exe">下载 Windows 版</a>
+          <a class="btn-2" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/macos-v0.2.3-2">下载 Mac 版</a>
       <ol class="steps">
-        <li><span class="cl">双击安装包。</span><span class="cl">装在当前用户下，</span><span class="cl">不需要管理员权限，</span><span class="cl">可以选安装位置。</span></li>
+        <li><span class="cl">Mac 用户双击 ZIP 解压，把 EchoGo 拖入「应用程序」。</span></li>
+        <li><span class="cl">Windows 用户双击安装包。</span><span class="cl">装在当前用户下，</span><span class="cl">不需要管理员权限，</span><span class="cl">可以选安装位置。</span></li>
         <li><span class="cl">Windows 若提示「已保护你的电脑」，</span><span class="cl">点「更多信息」，</span><span class="cl">再点「仍要运行」。</span><span class="cl">安装包还没有签名。</span></li>
         <li><span class="cl">在欢迎页下载讲解模型，</span><span class="cl">或者直接「摆棋」「打开棋谱」。</span><span class="cl">安装目录里有几盘示例棋谱。</span></li>
       </ol>
