@@ -95,12 +95,14 @@ p { margin: 0; text-wrap: pretty; }
 .nav-gh::before, .nav-snd::before { content: ""; position: absolute; inset: calc(-1 * var(--space-2xs)) calc(-1 * var(--space-sm)); }   /* a 44px target */
 
 /* the one control (Hallmark patterns § Controls): a solid fill; hover one step lighter, press a 1px drop, the ring at once */
-.btn { display: inline-flex; align-items: center; min-height: clamp(48px, 2.9em, 60px); padding: 0 1.65em; border: 1px solid var(--color-accent); border-radius: var(--radius-control); white-space: nowrap; color: var(--color-accent-ink); background: var(--color-accent); font-size: var(--text-btn); font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.btn { display: inline-flex; align-items: center; min-height: clamp(48px, 2.9em, 60px); padding: 0 1.65em; border: 1px solid var(--color-accent); border-radius: var(--radius-control); white-space: nowrap; color: var(--color-accent); background: transparent; font-size: var(--text-btn); font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+html[data-os="windows"] [data-download="windows"],
+html[data-os="mac"] [data-download="mac"] { background: var(--color-accent); color: var(--color-accent-ink); }
 .btn:active { transform: translateY(1px); }
 @media (hover: hover) {
   .btn-2:hover { border-color: var(--color-accent); }
   .nav-gh:hover, .nav-snd:hover { color: var(--color-accent); }
-  .btn:hover { background: var(--color-accent-2); border-color: var(--color-accent-2); }
+  .btn:hover { border-color: var(--color-accent-2); text-decoration: underline; }
   a:hover { text-decoration-color: var(--color-accent); }   /* links underline in ink and turn vermilion */
 }
 
@@ -151,7 +153,7 @@ p { margin: 0; text-wrap: pretty; }
 .close figure { grid-column: 1 / span 6; margin: 0; }
 .close img { width: 100%; outline: 1px solid var(--color-rule); outline: 1px solid color-mix(in oklab, var(--color-ink) 10%, transparent); outline-offset: -1px; }
 .close-text { grid-column: 8 / -1; }
-.close .btn { margin-top: var(--space-lg); }
+.close .act { margin-top: var(--space-lg); }
 .steps { margin: var(--space-lg) 0 0; padding-left: 1.3em; color: var(--color-ink-2); }
 .steps li + li { margin-top: var(--space-xs); }
 
@@ -186,6 +188,14 @@ p { margin: 0; text-wrap: pretty; }
 </style>
 <script>
 document.documentElement.classList.add('js');
+const platform = navigator.userAgentData?.platform || navigator.platform || '';
+// iPadOS can present the same desktop platform as a Mac.
+const mobile = navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(navigator.userAgent);
+if (!mobile && /^Win/i.test(platform)) {
+  document.documentElement.dataset.os = 'windows';
+} else if (!mobile && /^Mac/i.test(platform) && !(navigator.maxTouchPoints > 1)) {
+  document.documentElement.dataset.os = 'mac';
+}
 </script>
 </head>
 <body>
@@ -202,10 +212,10 @@ document.documentElement.classList.add('js');
         <h1><span class="wordmark ink-mask" role="img" aria-label="弈秋"></span><span class="sr"> EchoGo</span></h1>
         <p class="lede"><span class="cl">下完一盘棋，</span><span class="cl">最想知道的是哪一手下坏了。</span><span class="cl">KataGo 给出目数、胜率和参考变化，</span><span class="cl">弈秋把分析里的「为什么」讲给你听。</span></p>
         <div class="act">
-          <a class="btn" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/download/v0.2.3/EchoGo_0.2.3_x64-setup.exe">下载 Windows 版</a>
-          <a class="btn-2" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/macos-v0.2.3-2">下载 Mac 版</a>
+          <a class="btn" data-download="windows" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/download/v0.2.3/EchoGo_0.2.3_x64-setup.exe">下载 Windows 版</a>
+          <a class="btn" data-download="mac" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/macos-v0.2.3-2">下载 Mac 版</a>
           <a class="btn-2" href="#moments">看它怎么讲</a>
-          <span class="spec">v0.2.3</span>
+          <span class="spec">v0.2.3 · Mac 版适用于 M 系列芯片</span>
         </div>
       </div>
       <figure class="trailer">
@@ -266,8 +276,10 @@ document.documentElement.classList.add('js');
     <figure><img src="assets/welcome.jpg" width="2100" height="1350" loading="lazy" alt="弈秋的欢迎页，讲解模型已就绪"></figure>
     <div class="close-text">
       <h2>装上弈秋</h2>
-      <a class="btn" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/download/v0.2.3/EchoGo_0.2.3_x64-setup.exe">下载 Windows 版</a>
-          <a class="btn-2" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/macos-v0.2.3-2">下载 Mac 版</a>
+      <div class="act">
+        <a class="btn" data-download="windows" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/download/v0.2.3/EchoGo_0.2.3_x64-setup.exe">下载 Windows 版</a>
+        <a class="btn" data-download="mac" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/macos-v0.2.3-2">下载 Mac 版</a>
+      </div>
       <ol class="steps">
         <li><span class="cl">Mac 用户双击 ZIP 解压，把 EchoGo 拖入「应用程序」。</span></li>
         <li><span class="cl">Windows 用户双击安装包。</span><span class="cl">装在当前用户下，</span><span class="cl">不需要管理员权限，</span><span class="cl">可以选安装位置。</span></li>
