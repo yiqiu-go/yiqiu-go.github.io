@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>弈秋 EchoGo · 围棋讲解</title>
-<meta name="description" content="弈秋把围棋 AI 说不出的「为什么」讲给你听，KataGo 和讲解模型都在你的电脑上运行。">
+<meta name="description" content="弈秋根据 KataGo 的分析讲解围棋对局。用三盘不同水平的棋谱，看看目损、选点和变化图怎么读。">
 <meta property="og:title" content="弈秋 EchoGo">
-<meta property="og:description" content="下完一盘棋，最想知道的是哪一手下坏了。围棋 AI 能告诉你胜率掉了多少，却说不出为什么。弈秋把这个「为什么」讲给你听。">
-<meta property="og:image" content="https://yiqiu-go.github.io/assets/promo-poster.jpg">
+<meta property="og:description" content="从业余级位、业余段位到 AlphaGo 对李世石，看看弈秋如何用目数、选点和变化图讲解一手棋。">
+<meta property="og:image" content="https://yiqiu-go.github.io/assets/example-pro.jpg">
 <link rel="icon" href="assets/mark.svg">
 <link rel="preload" href="assets/fonts/noto-serif-sc-page.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -129,6 +129,7 @@ p { margin: 0; text-wrap: pretty; }
 .moment img { width: 100%; outline: 1px solid var(--color-rule); outline: 1px solid color-mix(in oklab, var(--color-ink) 10%, transparent); outline-offset: -1px; }
 .moment figcaption { margin-top: var(--space-md); color: var(--color-ink-2); }   /* as wide as the capture above it */
 .moment figcaption b { color: var(--color-ink); font-weight: 600; }
+.moment .game-meta { margin-bottom: var(--space-2xs); color: var(--color-muted); font-size: var(--text-small); }
 .js .moment:first-child figcaption p { clip-path: inset(0 100% 0 0); transition: clip-path var(--dur-long) var(--ease-out); }
 .js .moment:first-child figcaption.shown p { clip-path: inset(0 0 0 0); }
 
@@ -174,7 +175,7 @@ p { margin: 0; text-wrap: pretty; }
   .brand .en { display: none; }
   .sheet div { grid-template-columns: 4em minmax(0, 1fr); }
   .cl { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }   /* a phone may be narrower than a long clause: still break at punctuation and spaces first */
-  .lede .cl { white-space: nowrap; }   /* the lede's clauses are short enough */
+  .lede .cl { white-space: normal; }
 }
 .cursor-leaves { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
 .cursor-leaves img { position: absolute; display: block; object-fit: contain; user-select: none; }
@@ -199,7 +200,7 @@ document.documentElement.classList.add('js');
     <div class="hero-in wrap cols">
       <div class="hero-copy">
         <h1><span class="wordmark ink-mask" role="img" aria-label="弈秋"></span><span class="sr"> EchoGo</span></h1>
-        <p class="lede"><span class="cl">下完一盘棋，</span><span class="cl">最想知道的是哪一手下坏了。</span><span class="cl">围棋 AI 能告诉你胜率掉了多少，</span><span class="cl">却说不出为什么。</span><span class="cl">弈秋把这个「为什么」讲给你听。</span></p>
+        <p class="lede"><span class="cl">下完一盘棋，</span><span class="cl">最想知道的是哪一手下坏了。</span><span class="cl">KataGo 给出目数、胜率和参考变化，</span><span class="cl">弈秋把分析里的「为什么」讲给你听。</span></p>
         <div class="act">
           <a class="btn" href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/download/v0.2.2/EchoGo_0.2.2_x64-setup.exe">下载 Windows 版</a>
           <a class="btn-2" href="#moments">看它怎么讲</a>
@@ -213,25 +214,34 @@ document.documentElement.classList.add('js');
   </section>
 
   <section class="moments wrap" id="moments" aria-label="讲解的样子">
-    <article class="moment cols">
+    <article class="moment cols" id="example-kyu">
       <h2>落子有声</h2>
       <figure>
-        <img src="assets/review.jpg" width="2100" height="1350" loading="lazy" alt="一盘业余对局的第 47 手，棋盘上标出 A、B 两点，右边是这一手的讲解">
-        <figcaption><p><b class="cl">黑 47 手拆二。</b><span class="cl">讲解马上指出这是疑问手，</span><span class="cl">亏了 3.7&nbsp;目，</span><span class="cl">应该先在上边 A 位断，</span><span class="cl">B 是白棋的应手。</span></p></figcaption>
+        <img src="assets/example-kyu.jpg" width="2100" height="1350" loading="lazy" alt="1 级对 3 段的对局，黑第 119 手在 G11 打吃，图中标出黑棋参考点 A 和白棋实战应手 B">
+        <figcaption>
+          <div class="game-meta">业余 1 级对 3 段 · chevelu 对 mimi31k</div>
+          <p><b>黑第 119 手在 G11 打吃。</b> 白棋下一手转到 F14，提掉 F13 的黑子。</p>
+        </figcaption>
       </figure>
     </article>
-    <article class="moment cols">
+    <article class="moment cols" id="example-dan">
       <h2>高下自明</h2>
       <figure>
-        <img src="assets/review-2.jpg" width="2100" height="1350" loading="lazy" alt="第 71 手，下方标尺上的色块标出全盘的失误">
-        <figcaption><p><b class="cl">每一手都按目数评价，</b><span class="cl">从好棋到恶手分成四档。</span><span class="cl">棋盘下的标尺把全盘的失误标成色块，</span><span class="cl">上下方向键可以在失误之间来回跳。</span></p></figcaption>
+        <img src="assets/example-dan.jpg" width="2100" height="1350" loading="lazy" alt="1 段对局黑第 97 手 Q10，讲解卡估计损失 3.9 目，黑胜率下降 0.6 个百分点，下方时间轴标出失误">
+        <figcaption>
+          <div class="game-meta">业余 1 段对 1 段 · spiritburd 对 kurachan</div>
+          <p><b>黑第 97 手在右边 Q10 靠。</b></p>
+        </figcaption>
       </figure>
     </article>
-    <article class="moment cols">
+    <article class="moment cols" id="example-pro">
       <h2>一点即通</h2>
       <figure>
-        <img src="assets/variation.jpg" width="2100" height="1350" loading="lazy" alt="点「摆出」后，A 位的下法在棋盘上逐手摆出">
-        <figcaption><p><span class="cl"><b>「摆出」按钮</b>把 A 位的下法和后续变化，</span><span class="cl">在棋盘上一手一手走给你看。</span><span class="cl">讲解里的标签也能点，</span><span class="cl">棋盘会照亮它说的那块棋。</span></p></figcaption>
+        <img src="assets/example-pro.jpg" width="2100" height="1350" loading="lazy" alt="AlphaGo 对李世石第四局，黑第 79 手的 A 点参考变化，图中编号 1 至 4 从黑棋 L10 开始">
+        <figcaption>
+          <div class="game-meta">人机对局 · AlphaGo 对李世石九段 · 第四局</div>
+          <p><b>李世石白第 78 手在 L11 挖，AlphaGo 实战黑第 79 手走 K10。</b></p>
+        </figcaption>
       </figure>
     </article>
   </section>
