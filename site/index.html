@@ -176,6 +176,8 @@ p { margin: 0; text-wrap: pretty; }
   .cl { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }   /* a phone may be narrower than a long clause: still break at punctuation and spaces first */
   .lede .cl { white-space: nowrap; }   /* the lede's clauses are short enough */
 }
+.cursor-leaves { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
+.cursor-leaves img { position: absolute; display: block; object-fit: contain; user-select: none; }
 @media (prefers-reduced-motion: reduce) {
   *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .js .moment:first-child figcaption p { clip-path: none; }
@@ -306,11 +308,59 @@ new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { first.classLi
   start();
 })();
 
+const mapleLeaves = ['assets/leaf-red.webp', 'assets/leaf-momiji.webp'];
+
+// A small leaf breaks away from the mouse path and falls, even after the pointer stops.
+(() => {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // Let a local preview show the effect even when the machine reduces motion.
+  const preview = location.hostname === '127.0.0.1' && new URLSearchParams(location.search).get('cursor-leaves') === 'preview';
+  const layer = document.createElement('div');
+  layer.className = 'cursor-leaves';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.append(layer);
+  let previous;
+
+  function clear() {
+    previous = undefined;
+    for (const leaf of layer.children) leaf.getAnimations().forEach(animation => animation.cancel());
+    layer.replaceChildren();
+  }
+  reduced.addEventListener('change', clear);
+  document.addEventListener('visibilitychange', clear);
+  document.addEventListener('pointerout', event => { if (!event.relatedTarget) previous = undefined; });
+
+  document.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || (!preview && reduced.matches) || document.hidden) return;
+    const { clientX: x, clientY: y, timeStamp: time } = event;
+    const dx = previous ? x - previous.x : 0;
+    if (previous && (time - previous.time < 125 || Math.hypot(dx, y - previous.y) < 16)) return;
+    if (layer.childElementCount >= 14) return;
+    previous = { x, y, time };
+
+    const size = 24 + Math.random() * 11;
+    const drift = Math.max(-34, Math.min(34, dx * 0.35)) + (Math.random() - 0.5) * 32;
+    const turn = (Math.random() - 0.5) * 95;
+    const leaf = new Image();
+    leaf.src = mapleLeaves[Math.floor(Math.random() * mapleLeaves.length)];
+    leaf.alt = '';
+    leaf.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
+    layer.append(leaf);
+    const fall = leaf.animate([
+      { transform: `translate(0, 0) rotate(${turn}deg)`, opacity: 0.72 },
+      { transform: `translate(${drift * 0.45}px, 13px) rotate(${turn + 25}deg) scaleX(0.86)`, opacity: 0.95, offset: 0.16 },
+      { transform: `translate(${drift - 15}px, 66px) rotate(${turn + 67}deg) scaleX(0.58)`, opacity: 0.79, offset: 0.62 },
+      { transform: `translate(${drift + 12}px, 132px) rotate(${turn + 116}deg) scaleX(0.93)`, opacity: 0 },
+    ], { duration: 1350 + Math.random() * 380, easing: 'ease-out' });
+    fall.onfinish = () => leaf.remove();
+  }, { passive: true });
+})();
+
 // Maple leaves (the app's own CC0 cut-outs) drifting behind the hero, drawn only while it is on screen. A leaf takes
 // about half a minute to fall. Under reduced motion they keep falling, fewer and slower (the owner wants the motion).
 (() => {
   const canvas = document.getElementById('leaves'), ctx = canvas.getContext('2d');
-  const srcs = ['assets/leaf-red.webp', 'assets/leaf-momiji.webp'].map(s => Object.assign(new Image(), { src: s }));
+  const srcs = mapleLeaves.map(s => Object.assign(new Image(), { src: s }));
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, pace = calm ? 0.6 : 1;
   let w = 0, h = 0, k = 1, dpr = 1, all = [], last = 0, running = false, ready = false, visible = true;
   const rnd = (a, b) => a + Math.random() * (b - a);
