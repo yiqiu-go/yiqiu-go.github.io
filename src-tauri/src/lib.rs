@@ -122,9 +122,12 @@ fn engine_start(app: tauri::AppHandle, engine: State<'_, Engine>, on_event: Chan
         .join("katago");
 
     // Relative paths only, run from the katago folder: keeps non-ASCII user paths out of KataGo.
-    let mut cmd = Command::new(dir.join("katago.exe"));
+    let mut cmd = Command::new(dir.join(format!("katago{}", std::env::consts::EXE_SUFFIX)));
     cmd.current_dir(&dir)
-        .args(["analysis", "-config", "analysis.cfg", "-model", "model.bin.gz"])
+        .args(["analysis", "-config"])
+        .arg(if cfg!(target_os = "macos") { dir.join("analysis.cfg") } else { "analysis.cfg".into() })
+        .arg("-model")
+        .arg(if cfg!(target_os = "macos") { dir.join("model.bin.gz") } else { "model.bin.gz".into() })
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -132,6 +135,13 @@ fn engine_start(app: tauri::AppHandle, engine: State<'_, Engine>, on_event: Chan
     {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    #[cfg(target_os = "macos")]
+    {
+        // The signed app bundle may be read-only. Keep KataGo logs and caches in app data.
+        let data = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("katago");
+        std::fs::create_dir_all(&data).map_err(|e| e.to_string())?;
+        cmd.current_dir(data);
     }
     let mut child = cmd
         .spawn()
@@ -171,7 +181,7 @@ fn llm_start(app: tauri::AppHandle, llm: State<'_, Llm>, model: String) -> Resul
         .resource_dir()
         .map_err(|e| e.to_string())?
         .join("llama")
-        .join("llama-server.exe");
+        .join(format!("llama-server{}", std::env::consts::EXE_SUFFIX));
     let model = Path::new(&model);
     let dir = model.parent().ok_or("模型路径无效")?.to_path_buf();
     let file = model.file_name().ok_or("模型路径无效")?.to_os_string();
@@ -259,7 +269,7 @@ struct GpuMemory {
 /// GPU counters, since on Windows the free figure Vulkan gives a new process leaves out other programs' use.
 #[tauri::command]
 async fn gpu_memory(app: tauri::AppHandle) -> Result<Option<GpuMemory>, String> {
-    let exe = app.path().resource_dir().map_err(|e| e.to_string())?.join("llama").join("llama-server.exe");
+    let exe = app.path().resource_dir().map_err(|e| e.to_string())?.join("llama").join(format!("llama-server{}", std::env::consts::EXE_SUFFIX));
     let mut cmd = Command::new(&exe);
     cmd.arg("--list-devices").stdin(Stdio::null());
     #[cfg(windows)]
@@ -445,7 +455,7 @@ fn download_start(dl: State<'_, Download>, url: String, dest: String, bytes: u64
             ));
         }
     }
-    let mut cmd = Command::new("curl.exe");
+    let mut cmd = Command::new(if cfg!(target_os = "macos") { "/usr/bin/curl" } else { "curl.exe" });
     cmd.args(["-L", "--fail", "--silent", "--retry", "5", "--retry-delay", "2", "--connect-timeout", "20", "-C", "-"]);
     if let Some(proxy) = system_proxy() {
         cmd.arg("--proxy").arg(proxy);
@@ -581,6 +591,10 @@ fn open_app_releases() -> Result<(), String> {
         if result > 32 {
             return Ok(());
         }
+    }
+    #[cfg(target_os = "macos")]
+    if Command::new("/usr/bin/open").arg("https://github.com/yiqiu-go/yiqiu-go.github.io/releases").status().is_ok_and(|s| s.success()) {
+        return Ok(());
     }
     Err("打不开发布页".into())
 }

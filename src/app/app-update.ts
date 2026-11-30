@@ -16,7 +16,8 @@ function newerVersion(current: string, release: Release): string | null {
   const latest = versionPattern.exec(release.tag_name ?? '');
   if (!installed || !latest || release.draft || release.prerelease) return null;
   const version = latest.slice(1).join('.');
-  if (!release.assets?.some(asset => asset.name === `EchoGo_${version}_x64-setup.exe` && asset.state === 'uploaded')) return null;
+  const installer = navigator.platform.startsWith('Mac') ? `EchoGo_${version}_arm64.dmg` : `EchoGo_${version}_x64-setup.exe`;
+  if (!release.assets?.some(asset => asset.name === installer && asset.state === 'uploaded')) return null;
   for (let i = 1; i <= 3; i++) {
     const difference = Number(latest[i]) - Number(installed[i]);
     if (difference !== 0) return difference > 0 ? version : null;
