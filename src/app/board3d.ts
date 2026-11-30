@@ -51,6 +51,7 @@ export class Board3D {
   private markers = new THREE.Group();
   private cands = new THREE.Group();
   private marked = new Set<number>(); // points carrying an A/B mark
+  private markerKey = '';
   private labels = new THREE.Group();
   private fx = new THREE.Group();
   private rings!: THREE.InstancedMesh;
@@ -175,6 +176,7 @@ export class Board3D {
   }
 
   setSize(n: number): void {
+    this.setMarkers(null, null);
     this.n = n;
     this.span = n - 1 + 2 * PAD;
     this.cells = new Int8Array(n * n);
@@ -399,25 +401,21 @@ export class Board3D {
 
   /** The AI's choice (A, vermilion) and the opponent's answer (B, indigo). */
   setMarkers(best: number | null, reply: number | null): void {
+    const onStone = (point: number | null) => point !== null && !!this.cells[point];
+    const key = `${best}:${onStone(best)}:${reply}:${onStone(reply)}`;
+    // Live analysis redraws the card frequently. Keep unchanged marks on the board.
+    if (key === this.markerKey) return;
+    this.markerKey = key;
     this.clearGroup(this.markers);
-    const add = (i: number, fill: string, label: string, k: number) => {
-      if (this.cells[i]) {
-        // on a stone: a ring of the mark's colour on its crown
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 48).rotateX(-Math.PI / 2),
-          new THREE.MeshBasicMaterial({ color: tone(fill), transparent: true, depthWrite: false, toneMapped: false }));
-        ring.position.copy(this.world(i, STONE_H + 0.01));
-        ring.renderOrder = 7;
-        this.markers.add(ring);
-        this.press(ring, k * 120);
-      } else {
-        const d = this.disc(i, css(fill), label, false, 0.012);
-        this.markers.add(d);
-        this.press(d, k * 120);
-      }
+    const add = (i: number, fill: string, label: string) => {
+      const mark = this.disc(i, css(fill), label, false, onStone(i) ? STONE_H + 0.02 : 0.012);
+      mark.renderOrder = 11; // Keep references legible above the commentary's dim overlay.
+      this.markers.add(mark);
+      this.press(mark, 0);
     };
     this.marked = new Set([best, reply].filter((i): i is number => i !== null && i >= 0));
-    if (best !== null && best >= 0) add(best, '--color-best', 'A', 0);
-    if (reply !== null && reply >= 0 && reply !== best) add(reply, '--color-reply', 'B', 1);
+    if (best !== null && best >= 0) add(best, '--color-best', best === reply ? 'A/B' : 'A');
+    if (reply !== null && reply >= 0 && reply !== best) add(reply, '--color-reply', 'B');
     this.render();
   }
 

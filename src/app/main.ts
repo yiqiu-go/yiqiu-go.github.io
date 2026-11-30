@@ -333,8 +333,7 @@ function renderMoveCard(): void {
   if (refs.children.length) card.append(refs);
   if (m.comment) card.append(el('p', 'sgf-comment', '棋谱原注：' + m.comment));
 
-  const n = g.size;
-  view.setMarkers(gtpIdx(f.best.move, n), f.reply && f.loss.grade !== 'good' ? gtpIdx(f.reply.move, n) : null);
+  showReferenceMarks(f, w);
   if (isMistake(f)) applyFocus(f, f.reasons[0] ?? null, 0.4);
   else { view.setRings([]); view.setFocus(null); }
 }
@@ -437,7 +436,10 @@ function aiBlock(f: Facts, w: Written): HTMLElement {
 
 function updateAi(f: Facts, w: Written): void {
   const box = document.getElementById('ai-text');
-  if (box) fillAi(box, f, w);
+  if (box && !S.varTimer) {
+    fillAi(box, f, w);
+    showReferenceMarks(f, w);
+  }
 }
 
 /** The text with its citations as small tags; clicking one lights up that fact on the board. */
@@ -505,6 +507,14 @@ function focusRef(f: Facts, ref: string): void {
 }
 
 // ---------- the AI's choices for the next move ----------
+
+function showReferenceMarks(f: Facts, w: Written | null): void {
+  const n = S.game!.size;
+  const showReply = f.loss.grade !== 'good' || f.terms.some(t => t.code === 'gote')
+    || (w && (!w.done || w.ok) && /\[r\]|B\s*位/.test(w.text));
+  view.setMarkers(f.best.same ? null : gtpIdx(f.best.move, n),
+    f.reply && showReply ? gtpIdx(f.reply.move, n) : null);
+}
 
 /** Blue discs on the board: the current search's top three (live while it runs), each with its win rate. */
 function showCandidateMarks(): void {
