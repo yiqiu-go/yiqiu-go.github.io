@@ -23,6 +23,7 @@ import { Ruler } from './ruler.ts';
 import { WelcomeScene } from './scene.ts';
 import { Music } from './music.ts';
 import { StoneSound } from './stone-sound.ts';
+import { watchForAppUpdate } from './app-update.ts';
 import { ModelDownload, MODEL_BYTES, SOURCES, type Source } from './model.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -761,6 +762,8 @@ function toast(text: string, error = false): void {
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => t.classList.remove('show'), error ? 9000 : 3500);
 }
+
+if (inTauri) watchForAppUpdate($('app-update'), $('update-status'), $<HTMLButtonElement>('open-app-update'));
 
 // An ensō: pressed at the start, tapering to a dry tail.
 function enso(r: number, wmax: number, from: number, sweep: number, n = 72): string {

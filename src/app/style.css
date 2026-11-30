@@ -116,6 +116,8 @@ body:not(.has-game) #topbar .brand, body:not(.has-game) #title { visibility: hid
 .btn-outline { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--space-md); border-radius: var(--radius-control); font-weight: 500; white-space: nowrap; color: var(--color-accent); box-shadow: inset 0 0 0 1.5px var(--color-accent); transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
 .btn-outline:active { transform: translateY(1px); }
 .btn-outline.quiet { color: var(--color-ink-2); box-shadow: inset 0 0 0 1px var(--color-rule); }
+.app-update { margin: var(--space-sm) 0 0; font-size: var(--text-sm); color: var(--color-muted); }
+.app-update .link { margin-inline-start: var(--space-2xs); font-size: inherit; }
 .btn-outline.lg { min-height: 48px; padding: 0 var(--space-lg); font-size: var(--text-lead); }
 @media (hover: hover) { .btn-outline:hover { background: var(--color-accent); color: var(--color-accent-ink); } .btn-outline.quiet:hover { background: var(--color-paper-3); color: var(--color-ink); } }
 .link { position: relative; font-size: var(--text-lead); font-weight: 500; padding-block: var(--space-3xs); border-bottom: var(--rule-ink) solid currentColor; transition: color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }

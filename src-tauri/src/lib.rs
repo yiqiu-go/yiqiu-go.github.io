@@ -561,6 +561,30 @@ fn write_text(path: String, contents: String) -> Result<(), String> {
     std::fs::write(&path, contents).map_err(|e| format!("保存失败：{e}"))
 }
 
+/// Open the official release page in the user's browser.
+#[tauri::command]
+fn open_app_releases() -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+        let url: Vec<u16> = "https://github.com/yiqiu-go/yiqiu-go.github.io/releases/latest"
+            .encode_utf16()
+            .chain(std::iter::once(0))
+            .collect();
+        // SAFETY: url is a live, null-terminated UTF-16 string. The other parameters are optional.
+        let result = unsafe {
+            ShellExecuteW(
+                std::ptr::null_mut(), std::ptr::null(), url.as_ptr(),
+                std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL,
+            )
+        } as isize;
+        if result > 32 {
+            return Ok(());
+        }
+    }
+    Err("打不开发布页".into())
+}
+
 /// The bytes of the game record picked in the open dialog (the page decodes UTF-8 or GBK itself).
 #[tauri::command]
 fn read_file(path: String) -> Result<tauri::ipc::Response, String> {
@@ -588,6 +612,7 @@ pub fn run() {
             download_status,
             download_stop,
             download_cancel,
+            open_app_releases,
             write_text,
             read_file
         ])
