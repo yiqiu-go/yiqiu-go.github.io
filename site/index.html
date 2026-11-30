@@ -313,8 +313,6 @@ const mapleLeaves = ['assets/leaf-red.webp', 'assets/leaf-momiji.webp'];
 // A small leaf breaks away from the mouse path and falls, even after the pointer stops.
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  // Let a local preview show the effect even when the machine reduces motion.
-  const preview = location.hostname === '127.0.0.1' && new URLSearchParams(location.search).get('cursor-leaves') === 'preview';
   const layer = document.createElement('div');
   layer.className = 'cursor-leaves';
   layer.setAttribute('aria-hidden', 'true');
@@ -331,11 +329,12 @@ const mapleLeaves = ['assets/leaf-red.webp', 'assets/leaf-momiji.webp'];
   document.addEventListener('pointerout', event => { if (!event.relatedTarget) previous = undefined; });
 
   document.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || (!preview && reduced.matches) || document.hidden) return;
+    if (event.pointerType !== 'mouse' || document.hidden) return;
+    const calm = reduced.matches;
     const { clientX: x, clientY: y, timeStamp: time } = event;
     const dx = previous ? x - previous.x : 0;
-    if (previous && (time - previous.time < 125 || Math.hypot(dx, y - previous.y) < 16)) return;
-    if (layer.childElementCount >= 14) return;
+    if (previous && (time - previous.time < (calm ? 650 : 125) || Math.hypot(dx, y - previous.y) < 16)) return;
+    if (layer.childElementCount >= (calm ? 2 : 14)) return;
     previous = { x, y, time };
 
     const size = 24 + Math.random() * 11;
@@ -346,12 +345,17 @@ const mapleLeaves = ['assets/leaf-red.webp', 'assets/leaf-momiji.webp'];
     leaf.alt = '';
     leaf.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
     layer.append(leaf);
-    const fall = leaf.animate([
+    // Like the hero leaves, keep a quieter form when reduced motion is requested.
+    const frames = calm ? [
+      { transform: `translateY(0) rotate(${turn}deg)`, opacity: 0.85 },
+      { transform: `translateY(18px) rotate(${turn}deg)`, opacity: 0 },
+    ] : [
       { transform: `translate(0, 0) rotate(${turn}deg)`, opacity: 0.72 },
       { transform: `translate(${drift * 0.45}px, 13px) rotate(${turn + 25}deg) scaleX(0.86)`, opacity: 0.95, offset: 0.16 },
       { transform: `translate(${drift - 15}px, 66px) rotate(${turn + 67}deg) scaleX(0.58)`, opacity: 0.79, offset: 0.62 },
       { transform: `translate(${drift + 12}px, 132px) rotate(${turn + 116}deg) scaleX(0.93)`, opacity: 0 },
-    ], { duration: 1350 + Math.random() * 380, easing: 'ease-out' });
+    ];
+    const fall = leaf.animate(frames, { duration: calm ? 1250 : 1350 + Math.random() * 380, easing: 'ease-out' });
     fall.onfinish = () => leaf.remove();
   }, { passive: true });
 })();
