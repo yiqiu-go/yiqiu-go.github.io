@@ -14,7 +14,8 @@ import { Board3D, type Tone, type View } from './board3d.ts';
 import { invoke } from '@tauri-apps/api/core';
 import { Engine, inTauri } from './engine.ts';
 import { GameAnalysis, type Slot } from './analysis.ts';
-import { Commentator, NEED_TEXT, type Gpu } from './llm.ts';
+import { Commentator } from './llm.ts';
+import type { Gpu } from './model-memory.ts';
 import { moveRow, modelMessages, type Row } from '../core/model-input.ts';
 import { check } from '../core/verify.ts';
 import { candidates, type Candidate } from '../core/candidates.ts';
@@ -912,7 +913,7 @@ function renderModel(): void {
       box.append(p);
       act('停止推理，释放内存', 'link', () => void writer.stop());
     } else if (writer.state === 'loading') {
-      box.append(el('p', '', '正在检查显存、加载讲解模型…'));
+      box.append(el('p', '', '正在检查设备余量并准备中文讲解…'));
     } else if (ds === 'checking') {
       box.append(el('p', '', '下载完成，正在校验文件…'));
     } else if (ds === 'down' || ds === 'paused' || (ds === 'error' && download.bytes > 0)) {
@@ -936,16 +937,20 @@ function renderModel(): void {
       act('取消', 'link', () => void download.cancel());
     } else {
       // the model to start: the one started last (downloaded or a file of one's own), else the downloaded one
-      const target = !!last || ds === 'done';
+      const selected = writer.model || last;
+      const target = !!selected || ds === 'done';
       const error = writer.state === 'error' ? writer.error : ds === 'error' ? download.error : '';
       box.append(el('p', error ? 'err' : '', error
-        || (stopped ? '推理已停止，内存已释放。'
-        : ds === 'done' ? `讲解模型已下载，运行需要${NEED_TEXT}显存。`
-        : `下载一次（约 2.9 GB），之后离线讲解，运行需要${NEED_TEXT}显存。`)));
-      const begin = (force: boolean) => void (last ? Promise.resolve(last) : download.path()).then(p => writer.start(p, force));
+        || (stopped ? '中文讲解已关闭，可以继续基础复盘。'
+        : ds === 'done' ? `讲解模型已下载。开始前会检查设备内存。`
+        : `下载一次（约 2.9 GB），之后可在本机离线讲解。`)));
+      const begin = (acceptUnknown = false) => void (selected ? Promise.resolve(selected) : download.path()).then(p => writer.start(p, acceptUnknown));
       if (target) {
-        act('开始推理', 'btn-outline', () => begin(false));
-        if (writer.blocked) act('仍然加载', 'btn-outline quiet', () => begin(true));
+        if (writer.blocked) {
+          act('仅用 KataGo 复盘', 'btn', () => void writer.stop());
+          act('重新检测', 'btn-outline', () => begin());
+          if (writer.canTry) act('仅本次尝试加载', 'link', () => begin(true));
+        } else act('开始推理', 'btn-outline', () => begin());
       }
       if (ds !== 'done' && download.available && (!target || (writer.state === 'error' && !writer.blocked))) {
         // where it will go, and a way to put it elsewhere (another disk, a folder of one's models)

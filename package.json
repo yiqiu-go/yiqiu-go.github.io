@@ -1,6 +1,6 @@
 {
   "name": "echogo",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "type": "module",
   "description": "弈秋 EchoGo — explains every move of a Go game, grounded in KataGo. 使弈秋诲二人弈，其一人专心致志，惟弈秋之为听。",

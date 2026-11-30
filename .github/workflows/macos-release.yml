@@ -2,6 +2,7 @@ name: macOS release
 on:
   push:
     tags: ['macos-v*']
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -56,7 +57,7 @@ jobs:
           codesign --force --deep --sign - "$app"
           codesign --verify --deep --strict "$app"
           "$res/llama/llama-server" --version
-          zip=EchoGo_0.2.3_arm64.zip
+          zip="EchoGo_$(node -p 'require("./package.json").version')_arm64.zip"
           ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
           mkdir "$RUNNER_TEMP/unpacked"
           ditto -x -k "$zip" "$RUNNER_TEMP/unpacked"
@@ -68,7 +69,7 @@ jobs:
         with:
           name: echogo-macos
           path: |
-            EchoGo_0.2.3_arm64.zip
+            EchoGo_*_arm64.zip
             SHA256SUMS.txt
           retention-days: 3
   publish:
@@ -87,5 +88,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" EchoGo_0.2.3_arm64.zip SHA256SUMS.txt \
-            --verify-tag --title '弈秋 EchoGo 0.2.3 · macOS（Apple Silicon）' --notes-file RELEASE_MACOS.md --latest=false
+          gh release create "$GITHUB_REF_NAME" EchoGo_*_arm64.zip SHA256SUMS.txt \
+            --verify-tag --title "弈秋 EchoGo ${GITHUB_REF_NAME#macos-} · macOS（Apple Silicon）" --notes-file RELEASE_MACOS.md --latest=false

@@ -2,13 +2,10 @@
 // shell (or the Vite bridge during development) and spoken to over local HTTP, streaming.
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
+import { loadWarning, type ModelResources } from './model-memory.ts';
 import { inTauri } from './engine.ts';
 
 export type LlmState = 'off' | 'loading' | 'ready' | 'error';
-/** What the model takes on the graphics card: 3.43 GiB measured (Q5_K_M, 4096 context, Vulkan). */
-export const NEED_MIB = 3600;
-export const NEED_TEXT = '约 3.5 GB';
-export type Gpu = { name: string; total_mib: number; free_mib: number | null };
 type Message = { role: 'system' | 'user'; content: string };
 
 const KEY = 'echogo.model';   // the .gguf started last, or 'off' once the user has stopped the model
@@ -21,6 +18,7 @@ export class Commentator {
   onState: (s: LlmState) => void = () => {};
   /** The memory check stopped the last start (the user may still load the model anyway). */
   blocked = false;
+  canTry = false;
   /** Tokens per second of the last commentary, by llama-server's own timing; 0 if unknown. */
   speed = 0;
   private base = '';
@@ -43,24 +41,30 @@ export class Commentator {
     return typeof path === 'string' ? path : null;
   }
 
-  /** Load `model`. First, unless `force`, check there is room for it on the graphics card: Windows would
-   *  otherwise squeeze it in by paging, and the commentary would crawl. */
-  async start(model: string, force = false): Promise<void> {
+  async start(model: string, acceptUnknown = false): Promise<void> {
     const id = ++this.session;
     this.model = model;
     this.blocked = false;
-    try { localStorage.setItem(KEY, model); localStorage.setItem(LAST, model); } catch { /* private mode: not remembered */ }
+    this.canTry = false;
+    try { localStorage.setItem(LAST, model); } catch { /* private mode */ }
     this.set('loading');
-    if (inTauri && !force) {
-      const gpu = await invoke<Gpu | null>('gpu_memory').catch(() => null);
+    if (inTauri) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const reading = await Promise.race([
+        invoke<ModelResources>('model_resources', { model }).catch(() => null),
+        new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 6000); }),
+      ]).finally(() => clearTimeout(timer));
       if (id !== this.session) return;
-      if (gpu && gpu.free_mib !== null && gpu.free_mib < NEED_MIB) {
+      const warning = loadWarning(reading);
+      if (warning && !(acceptUnknown && warning.canTry)) {
         this.blocked = true;
-        this.fail(`显存不够：讲解模型需要${NEED_TEXT}显存，${gpu.name} 现在只剩 ${(gpu.free_mib / 1024).toFixed(1)} GB。`
-          + '关掉占用显卡的程序（比如游戏）后再点「开始推理」；也可以点「仍然加载」，只是讲解会很慢。');
+        this.canTry = warning.canTry;
+        try { localStorage.setItem(KEY, 'off'); } catch { /* private mode */ }
+        this.fail(warning.message);
         return;
       }
     }
+    try { localStorage.setItem(KEY, acceptUnknown ? 'off' : model); } catch { /* private mode */ }
     try {
       const port = inTauri
         ? await invoke<number>('llm_start', { model })
@@ -74,7 +78,7 @@ export class Commentator {
         await new Promise(r => setTimeout(r, 500));
       }
       if (id === this.session) this.fail(await this.problem() === 'vram'
-        ? `显存不够，讲解模型没能加载（需要${NEED_TEXT}显存）。关掉占用显卡的程序后再点「开始推理」。`
+        ? `可用内存或显存不足，讲解模型没能加载。可以继续基础复盘，或关闭其他程序再试。`
         : '讲解模型没有启动（模型文件是否完整？显存是否够用？）');
     } catch (e) {
       if (id === this.session) this.fail(String(e));

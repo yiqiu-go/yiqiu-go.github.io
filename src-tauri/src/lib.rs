@@ -3,6 +3,8 @@
 // downloads that model once (beside the app or where the user chose), resumably, with the curl that ships
 // with Windows, and checks the file before using it.
 // KataGo speaks a line protocol over a channel: "o:<stdout>", "e:<stderr>", "x:" when stdout closes.
+mod memory;
+
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -279,11 +281,34 @@ async fn gpu_memory(app: tauri::AppHandle) -> Result<Option<GpuMemory>, String> 
     }
     let out = cmd.output().map_err(|e| format!("无法查看显卡：{e}"))?;
     let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
-    let Some((name, total_mib)) = text.lines().filter_map(parse_device).max_by_key(|d| d.1) else {
+    let mut devices = text.lines().filter_map(parse_device).filter(|(_, total)| *total > 0);
+    let Some((name, total_mib)) = devices.next() else {
         return Ok(None);
     };
+    // The usage counter has no matching llama.cpp device ID. Never mix adapters.
+    if devices.next().is_some() { return Ok(None); }
     let free_mib = gpu_used_mib().map(|used| total_mib.saturating_sub(used));
     Ok(Some(GpuMemory { name, total_mib, free_mib }))
+}
+
+#[derive(serde::Serialize)]
+struct ModelResources {
+    system: memory::SystemMemory,
+    gpu: Option<GpuMemory>,
+    file_mib: Option<u64>,
+}
+
+#[tauri::command]
+async fn model_resources(_app: tauri::AppHandle, model: String) -> ModelResources {
+    #[cfg(windows)]
+    let gpu = gpu_memory(_app).await.ok().flatten();
+    #[cfg(not(windows))]
+    let gpu = None;
+    ModelResources {
+        system: memory::snapshot(),
+        gpu,
+        file_mib: std::fs::metadata(model).ok().map(|m| m.len().div_ceil(1 << 20)),
+    }
 }
 
 /// "  Vulkan0: NVIDIA GeForce RTX 3070 Laptop GPU (8033 MiB, 7265 MiB free)" -> (name, total MiB).
@@ -621,6 +646,7 @@ pub fn run() {
             llm_alive,
             llm_problem,
             gpu_memory,
+            model_resources,
             models_dir,
             download_start,
             download_status,
