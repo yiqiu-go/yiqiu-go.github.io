@@ -16,7 +16,9 @@
    layout: twelve columns in a fluid container; every size is Hallmark's at 1440 and grows with the width to 2560 (asked by the owner; waive 44d)
    hero: Stage, the text on columns 1 to 6, the trailer on 8 to 12 at 75% of the screen tall · footer: colophon
    motion: calm; one type-unmask on the first caption; one ambient loop, the leaves with the trailer, stopped off-screen, the trailer paused
-   under the pointer; no pause control, and it keeps running, slower, under reduced motion (asked by the owner; waive 18) */
+   under the pointer; no pause control, and it keeps running, slower, under reduced motion (asked by the owner; waive 18)
+   sound: the owner's two pieces loop from the first visit, where the browser allows it, else from the first tap or key;
+   the nav's mute button stops it (asked by the owner) */
 
 /* the display face is subset to this page's own display text (the headings and the lede): re-subset it when that copy changes */
 @font-face { font-family: "Noto Serif SC"; src: url(assets/fonts/noto-serif-sc-page.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
@@ -82,19 +84,22 @@ p { margin: 0; text-wrap: pretty; }
 /* the wordmark is a mask over the ink, so it takes each theme's colour */
 .ink-mask { display: block; background: var(--color-ink); -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
 .brand .wm { --src: url(assets/wordmark-dark.svg); height: calc(var(--nav-h) * 0.32); aspect-ratio: 45 / 22; }
-.nav-links { display: flex; align-items: center; gap: var(--space-xl); }
-.nav-gh { position: relative; display: flex; padding: var(--space-xs) var(--space-2xs); color: var(--color-ink); transition: color var(--dur-short) var(--ease-out); }   /* the hero is the download, so the nav carries only the repository */
-.nav-gh svg, .foot .gh { fill: currentColor; flex-shrink: 0; }
-.nav-gh svg { width: calc(var(--nav-h) * 0.36); height: auto; }   /* the GitHub mark (Primer Octicons, MIT), in the ink */
+.nav-links { display: flex; align-items: center; gap: var(--space-lg); }
+.nav-gh, .nav-snd { position: relative; display: flex; padding: var(--space-xs) var(--space-2xs); color: var(--color-ink); transition: color var(--dur-short) var(--ease-out); }   /* the hero is the download, so the nav carries only the sound and the repository */
+.nav-snd { border: 0; background: none; font: inherit; cursor: pointer; }
+.nav-snd:active { transform: translateY(1px); }
+.nav-gh svg, .nav-snd svg, .foot .gh { fill: currentColor; flex-shrink: 0; }
+.nav-gh svg, .nav-snd svg { width: calc(var(--nav-h) * 0.36); height: auto; }   /* Primer Octicons (MIT): the GitHub mark, unmute and mute, in the ink */
+.nav-snd[aria-pressed="true"] .snd-on, .nav-snd[aria-pressed="false"] .snd-off { display: none; }   /* the icon shows the sound as it is */
 .foot .gh { width: 1em; height: 1em; margin-right: 0.4em; vertical-align: -0.12em; }
-.nav-gh::before { content: ""; position: absolute; inset: calc(-1 * var(--space-2xs)) calc(-1 * var(--space-sm)); }   /* a 44px target */
+.nav-gh::before, .nav-snd::before { content: ""; position: absolute; inset: calc(-1 * var(--space-2xs)) calc(-1 * var(--space-sm)); }   /* a 44px target */
 
 /* the one control (Hallmark patterns § Controls): a solid fill; hover one step lighter, press a 1px drop, the ring at once */
 .btn { display: inline-flex; align-items: center; min-height: clamp(48px, 2.9em, 60px); padding: 0 1.65em; border: 1px solid var(--color-accent); border-radius: var(--radius-control); white-space: nowrap; color: var(--color-accent-ink); background: var(--color-accent); font-size: var(--text-btn); font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
 .btn:active { transform: translateY(1px); }
 @media (hover: hover) {
   .btn-2:hover { border-color: var(--color-accent); }
-  .nav-gh:hover { color: var(--color-accent); }
+  .nav-gh:hover, .nav-snd:hover { color: var(--color-accent); }
   .btn:hover { background: var(--color-accent-2); border-color: var(--color-accent-2); }
   a:hover { text-decoration-color: var(--color-accent); }   /* links underline in ink and turn vermilion */
 }
@@ -183,7 +188,7 @@ document.documentElement.classList.add('js');
 <body>
 <header class="nav wrap">
   <a class="brand" href="./"><img src="assets/mark.svg" width="34" height="34" alt=""><span class="wm ink-mask" role="img" aria-label="弈秋"></span><span class="en">EchoGo</span></a>
-  <nav class="nav-links" aria-label="站点"><a class="nav-gh" href="https://github.com/yiqiu-go/yiqiu-go.github.io" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg></a></nav>
+  <nav class="nav-links" aria-label="站点"><button class="nav-snd" id="snd" type="button" aria-pressed="false" aria-label="静音" title="静音"><svg class="snd-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.553 3.064A.75.75 0 0 1 12 3.75v16.5a.75.75 0 0 1-1.255.555L5.46 16H2.75A1.75 1.75 0 0 1 1 14.25v-4.5C1 8.784 1.784 8 2.75 8h2.71l5.285-4.805a.752.752 0 0 1 .808-.13ZM10.5 5.445l-4.245 3.86a.748.748 0 0 1-.505.195h-3a.25.25 0 0 0-.25.25v4.5c0 .138.112.25.25.25h3c.187 0 .367.069.505.195l4.245 3.86Zm8.218-1.223a.75.75 0 0 1 1.06 0c4.296 4.296 4.296 11.26 0 15.556a.75.75 0 0 1-1.06-1.06 9.5 9.5 0 0 0 0-13.436.75.75 0 0 1 0-1.06Z"/><path d="M16.243 7.757a.75.75 0 1 0-1.061 1.061 4.5 4.5 0 0 1 0 6.364.75.75 0 0 0 1.06 1.06 6 6 0 0 0 0-8.485Z"/></svg><svg class="snd-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.75v16.5a.75.75 0 0 1-1.255.555L5.46 16H2.75A1.75 1.75 0 0 1 1 14.25v-4.5C1 8.784 1.784 8 2.75 8h2.71l5.285-4.805A.75.75 0 0 1 12 3.75ZM6.255 9.305a.748.748 0 0 1-.505.195h-3a.25.25 0 0 0-.25.25v4.5c0 .138.112.25.25.25h3c.187 0 .367.069.505.195l4.245 3.86V5.445ZM16.28 8.22a.75.75 0 1 0-1.06 1.06L17.94 12l-2.72 2.72a.75.75 0 1 0 1.06 1.06L19 13.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L20.06 12l2.72-2.72a.75.75 0 0 0-1.06-1.06L19 10.94l-2.72-2.72Z"/></svg></button><a class="nav-gh" href="https://github.com/yiqiu-go/yiqiu-go.github.io" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg></a></nav>
 </header>
 
 <main>
@@ -271,6 +276,35 @@ document.documentElement.classList.add('js');
 // The first caption opens like a brush stroke when it comes into view, once: the page's one reveal.
 const first = document.querySelector('.moment figcaption');
 new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { first.classList.add('shown'); io.disconnect(); } }, { threshold: 0.6 }).observe(first);
+
+// Music (asked by the owner): the two pieces, one after the other, round and round. It starts with the page where the
+// browser allows it, else at the visitor's first tap or key; the nav's button mutes it, and a muted visitor stays muted
+// on the next visit. It rests while the tab is hidden. Nothing is fetched until it plays.
+(() => {
+  const tracks = ['assets/music/go-board-serenity.mp3', 'assets/music/ting-quan-guan-shi.mp3'];
+  const btn = document.getElementById('snd'), audio = new Audio();
+  audio.volume = 0.3;   // the pieces are mastered near -16 LUFS: a bed, not a concert
+  audio.preload = 'none';
+  let i = 0, muted = false, resume = false;
+  try { muted = localStorage.getItem('echogo.muted') === '1'; } catch { /* storage blocked: not remembered */ }
+  const show = () => { btn.setAttribute('aria-pressed', String(muted)); btn.title = muted ? '取消静音' : '静音'; };
+  const gesture = e => { if (!btn.contains(e.target)) start(); };   // the button decides for itself
+  const wait = on => ['pointerup', 'touchend', 'keydown'].forEach(t => window[on ? 'addEventListener' : 'removeEventListener'](t, gesture, true));
+  function start() {
+    if (muted || document.hidden) return;
+    if (!audio.src) audio.src = tracks[i];
+    audio.play().then(() => wait(false), () => wait(true));
+  }
+  audio.addEventListener('ended', () => { i = (i + 1) % tracks.length; audio.src = tracks[i]; start(); });
+  btn.addEventListener('click', () => {
+    muted = !muted; show();
+    try { localStorage.setItem('echogo.muted', muted ? '1' : '0'); } catch { /* not remembered */ }
+    if (muted) { audio.pause(); wait(false); } else start();
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { resume = !audio.paused; audio.pause(); } else if (resume) start(); });
+  show();
+  start();
+})();
 
 // Maple leaves (the app's own CC0 cut-outs) drifting behind the hero, drawn only while it is on screen. A leaf takes
 // about half a minute to fall. Under reduced motion they keep falling, fewer and slower (the owner wants the motion).
