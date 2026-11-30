@@ -21,6 +21,7 @@ import { candidates, type Candidate } from '../core/candidates.ts';
 import { decodeSgf, pickSgf, saveText } from './files.ts';
 import { Ruler } from './ruler.ts';
 import { WelcomeScene } from './scene.ts';
+import { Music } from './music.ts';
 import { ModelDownload, MODEL_BYTES, SOURCES, type Source } from './model.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -857,6 +858,13 @@ onSeg('menu-motion', motion, v => {
   welcome.setReduced(reduced);
 });
 sysReduce.addEventListener('change', () => { applyMotion(); welcome.setReduced(reduced); });
+{
+  // the music plays from launch; the switch mutes it, remembered on this machine
+  const on = pref.get('music', 'on') === 'on';
+  $('sw-music').setAttribute('aria-checked', String(on));
+  const music = new Music(on);
+  onSwitch('sw-music', v => { pref.set('music', v ? 'on' : 'off'); music.set(v); });
+}
 
 // ---------- the commentary model: downloaded once, or a file of one's own ----------
 
