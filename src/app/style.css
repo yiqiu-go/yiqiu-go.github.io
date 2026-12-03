@@ -130,6 +130,9 @@ body:not(.has-game) #topbar .brand, body:not(.has-game) #title { visibility: hid
 .model-card p.err { color: var(--color-warn); }
 .model-card .link { font-size: var(--text-base); }
 .dl-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
+.dl-row a.btn-outline { text-decoration: none; }
+.dl-sources { column-gap: var(--space-xs); }
+.dl-sources .btn-outline { padding-inline: var(--space-xs); }
 .dl-num { display: flex; justify-content: space-between; }
 .model-card .dl-dir .path { word-break: break-all; color: var(--color-ink); }
 .model-card .dl-dir .link { margin-left: var(--space-sm); }
@@ -218,6 +221,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .row:active { background: var(--color-paper-3); }
 @media (hover: hover) { .row:hover { background: var(--color-paper-2); } .row:hover .go { color: var(--color-accent); border-color: var(--color-accent); } }
 #card.playing .row { opacity: 0.7; }
+#card .variation-back { margin-bottom: var(--space-sm); }
 .refs .row { grid-template-columns: 28px minmax(0, 1fr) auto; }
 .mk { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--text-sm); color: var(--color-mark-ink); }
 .mk.a { background: var(--color-best); }

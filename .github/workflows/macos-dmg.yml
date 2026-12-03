@@ -1,8 +1,5 @@
 name: Mac disk image
 on:
-  workflow_run:
-    workflows: [release]
-    types: [completed]
   workflow_dispatch:
     inputs:
       tag:
@@ -11,13 +8,13 @@ on:
 
 jobs:
   package:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v'))
     runs-on: macos-15
     permissions:
       contents: write
     env:
-      TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+      TAG: ${{ inputs.tag }}
     steps:
+      - uses: actions/checkout@v4
       - name: Download and check the released app
         shell: bash
         run: |
@@ -35,23 +32,7 @@ jobs:
       - name: Build and mount-test the drag-to-install disk image
         shell: bash
         run: |
-          mount="$RUNNER_TEMP/EchoGo-volume"
-          mkdir "$mount"
-          size=$(( $(du -sm unpacked/EchoGo.app | cut -f1) + 96 ))
-          hdiutil create -size "${size}m" -fs HFS+ -volname EchoGo -type UDIF -layout SPUD "$RUNNER_TEMP/writable.dmg"
-          hdiutil attach -nobrowse -mountpoint "$mount" "$RUNNER_TEMP/writable.dmg"
-          trap 'hdiutil detach "$mount"' EXIT
-          ditto unpacked/EchoGo.app "$mount/EchoGo.app"
-          ln -s /Applications "$mount/Applications"
-          hdiutil detach "$mount"
-          trap - EXIT
-          hdiutil convert -format UDZO "$RUNNER_TEMP/writable.dmg" -o "$NAME.dmg"
-          hdiutil verify "$NAME.dmg"
-          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$NAME.dmg"
-          trap 'hdiutil detach "$mount"' EXIT
-          test "$(readlink "$mount/Applications")" = /Applications
-          test -x "$mount/EchoGo.app/Contents/MacOS/echogo"
-          codesign --verify --deep --strict "$mount/EchoGo.app"
+          bash scripts/package-macos-dmg.sh unpacked/EchoGo.app "$NAME.dmg"
           shasum -a 256 "$NAME.dmg" > "$NAME.dmg.sha256"
       - name: Publish disk image on the existing release
         env:

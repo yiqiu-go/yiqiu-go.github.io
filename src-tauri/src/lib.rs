@@ -599,10 +599,29 @@ fn write_text(path: String, contents: String) -> Result<(), String> {
 /// Open the official release page in the user's browser.
 #[tauri::command]
 fn open_app_releases() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    let url = "https://github.com/yiqiu-go/yiqiu-go.github.io/releases";
+    #[cfg(not(target_os = "macos"))]
+    let url = "https://github.com/yiqiu-go/yiqiu-go.github.io/releases/latest";
+    open_in_browser(url).then_some(()).ok_or_else(|| "打不开发布页".into())
+}
+
+#[tauri::command]
+fn open_baidu_model_share(url: String) -> Result<(), String> {
+    let url = tauri::Url::parse(&url).map_err(|_| "百度网盘链接无效")?;
+    if url.origin().ascii_serialization() != "https://pan.baidu.com"
+        || !url.username().is_empty() || url.password().is_some()
+    {
+        return Err("百度网盘链接无效".into());
+    }
+    open_in_browser(url.as_str()).then_some(()).ok_or_else(|| "打不开百度网盘".into())
+}
+
+fn open_in_browser(url: &str) -> bool {
     #[cfg(windows)]
     {
         use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
-        let url: Vec<u16> = "https://github.com/yiqiu-go/yiqiu-go.github.io/releases/latest"
+        let url: Vec<u16> = url
             .encode_utf16()
             .chain(std::iter::once(0))
             .collect();
@@ -613,15 +632,12 @@ fn open_app_releases() -> Result<(), String> {
                 std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL,
             )
         } as isize;
-        if result > 32 {
-            return Ok(());
-        }
+        return result > 32;
     }
     #[cfg(target_os = "macos")]
-    if Command::new("/usr/bin/open").arg("https://github.com/yiqiu-go/yiqiu-go.github.io/releases").status().is_ok_and(|s| s.success()) {
-        return Ok(());
-    }
-    Err("打不开发布页".into())
+    return Command::new("/usr/bin/open").arg(url).status().is_ok_and(|s| s.success());
+    #[cfg(not(any(windows, target_os = "macos")))]
+    return false;
 }
 
 /// The bytes of the game record picked in the open dialog (the page decodes UTF-8 or GBK itself).
@@ -653,6 +669,7 @@ pub fn run() {
             download_stop,
             download_cancel,
             open_app_releases,
+            open_baidu_model_share,
             write_text,
             read_file
         ])

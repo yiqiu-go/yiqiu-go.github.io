@@ -1,7 +1,8 @@
-// SGF: read the main line of a game, write it back with per-move comments.
+// SGF: read the main line of a game and write it back with commentary and reference variations.
 import type { Color, Point } from './board.ts';
 
 export type SgfMove = { color: Color; point: Point | null; comment?: string };
+export type SgfVariation = { after: number; label: string; moves: SgfMove[] };
 
 export type SgfGame = {
   size: number;
@@ -128,6 +129,9 @@ export function parseSgf(text: string): SgfGame {
   if (!nodes.length) throw new Error('no game tree found');
   const root = nodes[0];
   const first = (n: Node, id: string) => (n.get(id) || [])[0];
+  // Game info can appear farther down the main line. Keep the result with the other exported metadata.
+  const result = nodes.find(n => first(n, 'RE')?.trim())?.get('RE');
+  if (result) root.set('RE', result);
 
   const size = Number((first(root, 'SZ') || '19').split(':')[0]);
   const handicap = Number(first(root, 'HA') || 0);
@@ -160,8 +164,8 @@ function writePoint(p: Point | null): string {
   return p ? String.fromCharCode(97 + p.x) + String.fromCharCode(97 + p.y) : '';
 }
 
-/** Write the main line as a fresh SGF, replacing move comments with `comments[k]` (k = move number). */
-export function writeSgf(g: SgfGame, comments: Map<number, string>): string {
+/** Write the game as the first line at every fork, with reference diagrams as sibling trees. */
+export function writeSgf(g: SgfGame, comments: Map<number, string>, variations: SgfVariation[] = []): string {
   let out = '(;';
   for (const [id, vals] of g.rootProps) {
     if (id === 'B' || id === 'W' || id === 'C' || id === 'AB' || id === 'AW') continue;
@@ -171,10 +175,40 @@ export function writeSgf(g: SgfGame, comments: Map<number, string>): string {
   const aw = g.setup.filter(s => s.color === 'W').map(s => '[' + writePoint(s.point) + ']').join('');
   if (ab) out += 'AB' + ab;
   if (aw) out += 'AW' + aw;
-  g.moves.forEach((m, k) => {
-    out += '\n;' + m.color + '[' + writePoint(m.point) + ']';
-    const c = comments.get(k + 1);
-    if (c) out += 'C[' + escapeValue(c) + ']';
-  });
+  const moveNode = (m: SgfMove) => ';' + m.color + '[' + writePoint(m.point) + ']';
+  const commentNode = (c?: string) => c ? 'C[' + escapeValue(c) + ']' : '';
+  const branches = new Map<number, Map<string, { nodes: string[]; labels: Set<string> }>>();
+  for (const v of variations) {
+    let at = v.after;
+    let first = 0;
+    // Put the fork where the reference line actually leaves the recorded game.
+    while (first < v.moves.length && at < g.moves.length && moveNode(v.moves[first]) === moveNode(g.moves[at])) {
+      first++;
+      at++;
+    }
+    if (first === v.moves.length) continue;
+    const nodes = v.moves.slice(first).map(moveNode);
+    const key = nodes.join('');
+    const siblings = branches.get(at) ?? new Map();
+    const branch = siblings.get(key) ?? { nodes, labels: new Set<string>() };
+    branch.labels.add(v.label);
+    siblings.set(key, branch);
+    branches.set(at, siblings);
+  }
+  const pending: string[] = [];
+  for (let at = 0; at <= g.moves.length; at++) {
+    const siblings = branches.get(at);
+    if (siblings) {
+      const sideTrees = Array.from(siblings.values(), ({ nodes: [first, ...rest], labels }) =>
+        '(' + [first + commentNode([...labels].join('\n')), ...rest].join('\n') + ')').join('\n');
+      if (at === g.moves.length) out += '\n(;C[实战结束])\n' + sideTrees;
+      else {
+        out += '\n(';
+        pending.push(sideTrees);
+      }
+    }
+    if (at < g.moves.length) out += '\n' + moveNode(g.moves[at]) + commentNode(comments.get(at + 1));
+  }
+  while (pending.length) out += ')\n' + pending.pop();
   return out + ')\n';
 }

@@ -223,6 +223,28 @@ export function explain(f: Facts, before: Board, after: Board): string {
 
 // ---------- the whole game ----------
 
+/** Localize the recorded SGF result independently of the engine's position estimate. */
+export function formatSgfResult(value?: string): string {
+  const result = value?.trim();
+  if (!result) return '棋谱未记录赛果';
+  const normalized = result.toLowerCase();
+  if (normalized === '?') return '赛果未知';
+  if (normalized === '0' || normalized === 'draw' || normalized === 'jigo') return '和棋';
+  if (normalized === 'void') return '对局无结果';
+
+  const win = /^([bw])\s*\+\s*(.*)$/.exec(normalized);
+  if (!win) return result;
+  const side = win[1] === 'b' ? '黑' : '白';
+  const opponent = win[1] === 'b' ? '白' : '黑';
+  const reason = win[2];
+  if (!reason) return `${side}胜`;
+  if (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(reason)) return `${side}胜 ${Number(reason)} 目`;
+  if (reason === 'r' || reason === 'resign') return `${side}胜（${opponent}方认输）`;
+  if (reason === 't' || reason === 'time') return `${side}胜（${opponent}方超时）`;
+  if (reason === 'f' || reason === 'forfeit') return `${side}胜（${opponent}方弃权）`;
+  return result;
+}
+
 function style(p: PlayerStats): string {
   if (p.thirdLine + p.fourthLine < 6) return '';
   if (p.thirdLine > p.fourthLine * 1.3) return '布局偏重实地';
@@ -262,7 +284,7 @@ export function summaryLines(sum: GameSummary, names: Record<Color, string>, fac
   }
   const fb = sum.final.blackBalance, fw = sum.final.whiteBalance;
   out.push({
-    title: '终局',
+    title: '末手局势估计',
     text: `${fmtLead(sum.final.lead)}。黑方确定地约 ${fb.secure} 目、外势 ${fb.potential}；白方确定地约 ${fw.secure} 目、外势 ${fw.potential}。`,
   });
   return out;

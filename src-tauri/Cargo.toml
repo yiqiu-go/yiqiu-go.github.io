@@ -1,6 +1,6 @@
 [package]
 name = "echogo"
-version = "0.2.4"
+version = "0.2.5"
 description = "弈秋 EchoGo — explains every move of a Go game with KataGo"
 license = "MIT"
 repository = "https://github.com/yiqiu-go/yiqiu-go.github.io"

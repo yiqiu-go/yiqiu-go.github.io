@@ -12,6 +12,7 @@ export const MODEL_FILE = 'echogo_4b-Q5_K_M.gguf';
 export const MODEL_BYTES = 2_889_513_600;
 /** The published file's SHA-256 (its Hugging Face LFS id): a finished download must match it. */
 export const MODEL_SHA256 = '2d12bb7a2c2a47916a8865279c65edfd67639e5ebbd2d01af9f5f64b84e8962c';
+export const BAIDU_MODEL_URL = new URL('https://pan.baidu.com/s/1hXX2RpzqfpkgSaB9MR-aJA?pwd=sbtc');
 const REPO = 'Scarick2003buffalo/echogo_4b';
 // The China source is the author's ModelScope repository (the same file): hf-mirror.com only redirects to
 // Hugging Face's CDN abroad.

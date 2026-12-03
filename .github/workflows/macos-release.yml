@@ -65,11 +65,18 @@ jobs:
           "$RUNNER_TEMP/unpacked/EchoGo.app/Contents/Resources/llama/llama-server" --version
           python3 scripts/smoke-macos.py "$RUNNER_TEMP/unpacked/EchoGo.app"
           shasum -a 256 "$zip" > SHA256SUMS.txt
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            dmg="${zip%.zip}.dmg"
+            bash scripts/package-macos-dmg.sh "$RUNNER_TEMP/unpacked/EchoGo.app" "$dmg"
+            shasum -a 256 "$dmg" > "$dmg.sha256"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: echogo-macos
           path: |
             EchoGo_*_arm64.zip
+            EchoGo_*_arm64.dmg
+            EchoGo_*_arm64.dmg.sha256
             SHA256SUMS.txt
           retention-days: 3
   publish:

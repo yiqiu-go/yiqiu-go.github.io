@@ -5,10 +5,10 @@ import '@fontsource/hanken-grotesk/600.css';
 import '@fontsource/dm-mono/400.css';
 import '@fontsource/dm-mono/500.css';
 import './style.css';
-import { parseSgf, writeSgf, type SgfGame } from '../core/sgf.ts';
+import { parseSgf, writeSgf, type SgfGame, type SgfMove, type SgfVariation } from '../core/sgf.ts';
 import { Board, BLACK, WHITE, fromGtp, other, type Color } from '../core/board.ts';
-import { extractMove, replay, type Facts, type Reason, type Replay } from '../core/facts.ts';
-import { commentary, explain, summaryLines, GRADE_LABEL } from '../core/explain.ts';
+import { extractMove, pvSteps, replay, type Facts, type Reason, type Replay } from '../core/facts.ts';
+import { commentary, explain, formatSgfResult, summaryLines, GRADE_LABEL } from '../core/explain.ts';
 import { summarize } from '../core/concepts.ts';
 import { Board3D, type Tone, type View } from './board3d.ts';
 import { invoke } from '@tauri-apps/api/core';
@@ -25,7 +25,7 @@ import { WelcomeScene } from './scene.ts';
 import { Music } from './music.ts';
 import { StoneSound } from './stone-sound.ts';
 import { watchForAppUpdate } from './app-update.ts';
-import { ModelDownload, MODEL_BYTES, SOURCES, type Source } from './model.ts';
+import { ModelDownload, BAIDU_MODEL_URL, MODEL_BYTES, SOURCES, type Source } from './model.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -44,6 +44,7 @@ type State = {
   territory: boolean;
   showCands: boolean;         // the AI's choices for the next move, on the board and in the card
   varTimer: number;
+  variation: boolean;
   free: boolean;              // free play: the user places the stones, the game grows as they go
   ai: Map<number, Written>;   // the commentary model's text, by move number
 };
@@ -53,7 +54,7 @@ type Written = { text: string; done: boolean; ok: boolean; errs: string[]; row: 
 
 const S: State = {
   game: null, name: '', replay: null, last: [], ana: null, facts: [],
-  at: 0, territory: false, showCands: true, varTimer: 0, free: false, ai: new Map(),
+  at: 0, territory: false, showCands: true, varTimer: 0, variation: false, free: false, ai: new Map(),
 };
 
 // ---------- preferences, remembered on this machine ----------
@@ -161,9 +162,9 @@ async function startAnalysis(seed?: (Slot | undefined)[]): Promise<void> {
 
 let cardTimer = 0, panelTimer = 0;
 function onTurn(turn: number, final: boolean): void {
-  if (turn === S.at && !S.varTimer) showCandidateMarks();
+  if (turn === S.at && !S.variation) showCandidateMarks();
   if ((turn === S.at || turn === S.at - 1) && !cardTimer) {
-    cardTimer = window.setTimeout(() => { cardTimer = 0; if (!S.varTimer) renderCard(); }, final ? 0 : 200);
+    cardTimer = window.setTimeout(() => { cardTimer = 0; if (!S.variation) renderCard(); }, final ? 0 : 200);
   }
   if (final && !panelTimer) {
     panelTimer = window.setTimeout(() => { panelTimer = 0; renderPanels(); }, 400);
@@ -330,12 +331,12 @@ function renderMoveCard(): void {
   // The reference diagrams, each a row that plays it out on the board.
   const refs = el('ul', 'rows refs');
   const opp = C[other(f.color)];
-  if (c.refBest) refs.append(refRow('a', 'A', `应在 A 位${f.verbs.best ?? '下'}`, c.refBest, () => playVariation('best')));
-  if (c.refReply) refs.append(refRow('b', 'B', f.verbs.reply ? `实战${opp}棋 B 位${f.verbs.reply}` : `实战${opp}棋应在 B 位`, c.refReply, () => playVariation('reply')));
+  if (!f.best.same && f.best.pv.length) refs.append(refRow('A', `AI 首选${f.verbs.best ?? '点'}`, () => playVariation('best')));
+  if (f.reply?.pv.length) refs.append(refRow('B', `${opp}棋可在 B 位${f.verbs.reply ?? '应一手'}`, () => playVariation('reply')));
   if (refs.children.length) card.append(refs);
   if (m.comment) card.append(el('p', 'sgf-comment', '棋谱原注：' + m.comment));
 
-  showReferenceMarks(f, w);
+  showReferenceMarks(f);
   if (isMistake(f)) applyFocus(f, f.reasons[0] ?? null, 0.4);
   else { view.setRings([]); view.setFocus(null); }
 }
@@ -359,12 +360,11 @@ function lossLine(f: Facts): HTMLElement {
   return p;
 }
 
-function refRow(kind: 'a' | 'b', mark: string, what: string, line: string, play: () => void): HTMLElement {
+function refRow(mark: 'A' | 'B', what: string, play: () => void): HTMLElement {
   const li = el('li');
   const row = el('button', 'row') as HTMLButtonElement;
   row.type = 'button';
-  row.title = line.replace(/^[^：]*：/, '');
-  row.append(el('span', `mk ${kind}`, mark), el('span', 'what', what), el('span', 'go', '摆出'));
+  row.append(el('span', `mk ${mark.toLowerCase()}`, mark), el('span', 'what', what), el('span', 'go', '摆出参考图'));
   row.onclick = play;
   li.append(row);
   return li;
@@ -410,7 +410,7 @@ function modelText(f: Facts): Written | null {
     })
     .finally(() => {
       if (writing?.ctl === ctl) writing = null;
-      if (S.at === k && !S.varTimer && !ctl.signal.aborted) renderCard();
+      if (S.at === k && !S.variation && !ctl.signal.aborted) renderCard();
     });
   return w;
 }
@@ -438,9 +438,8 @@ function aiBlock(f: Facts, w: Written): HTMLElement {
 
 function updateAi(f: Facts, w: Written): void {
   const box = document.getElementById('ai-text');
-  if (box && !S.varTimer) {
+  if (box && !S.variation) {
     fillAi(box, f, w);
-    showReferenceMarks(f, w);
   }
 }
 
@@ -462,11 +461,14 @@ function fillAi(box: HTMLElement, f: Facts, w: Written): void {
     const ref = m[1];
     const tag = el('button', 'cite' + (ref === 'b' ? ' a' : ref === 'r' ? ' b' : ''), citeLabel(ref, w.row)) as HTMLButtonElement;
     tag.type = 'button';
-    tag.title = '在棋盘上看依据';
+    const diagram = ref === 'b' && !f.best.same && f.best.pv.length ? 'best' : ref === 'r' && f.reply?.pv.length ? 'reply' : null;
+    tag.title = diagram ? `在棋盘上摆出参考图 ${tag.textContent}` : '在棋盘上看依据';
+    if (diagram) tag.textContent = `参考图 ${tag.textContent}`;
     tag.onclick = () => {
       for (const c of box.querySelectorAll('.cite')) c.classList.remove('on');
       tag.classList.add('on');
-      focusRef(f, ref);
+      if (diagram) playVariation(diagram);
+      else if (!S.variation) focusRef(f, ref);
     };
     p.append(tag);
     last = m.index! + m[0].length;
@@ -492,8 +494,7 @@ function focusRef(f: Facts, ref: string): void {
   const pts = (moves: string[]) => moves.map(s => gtpIdx(s, n)).filter((i): i is number => i !== null);
   const here = played >= 0 ? [played] : [];
   let focus: number[] | null = null, rings: number[] = [];
-  if (ref === 'b') focus = here.concat(pts(f.best.pv.slice(0, 5)));
-  else if (ref === 'r' && f.reply) focus = here.concat(pts(f.reply.pv.slice(0, 5)));
+  if (ref === 'b' || ref === 'r') focus = here;
   else if (ref.startsWith('g')) {
     const g = f.groups.find(x => x.id === ref);
     if (g) { focus = g.points.concat(here); rings = g.points; }
@@ -510,19 +511,17 @@ function focusRef(f: Facts, ref: string): void {
 
 // ---------- the AI's choices for the next move ----------
 
-function showReferenceMarks(f: Facts, w: Written | null): void {
+function showReferenceMarks(f: Facts): void {
   const n = S.game!.size;
-  const showReply = f.loss.grade !== 'good' || f.terms.some(t => t.code === 'gote')
-    || (w && (!w.done || w.ok) && /\[r\]|B\s*位/.test(w.text));
   view.setMarkers(f.best.same ? null : gtpIdx(f.best.move, n),
-    f.reply && showReply ? gtpIdx(f.reply.move, n) : null);
+    f.reply?.pv.length ? gtpIdx(f.reply.move, n) : null);
 }
 
 /** Blue discs on the board: the current search's top three (live while it runs), each with its win rate. */
 function showCandidateMarks(): void {
   // The candidates search when it is done (the list below uses the same one), else the move's own.
   const t = S.ana?.cands[S.at] ?? S.ana?.turns[S.at]?.result;
-  if (!S.showCands || !t || S.varTimer) { view.setCandidates([]); return; }
+  if (!S.showCands || !t || S.variation) { view.setCandidates([]); return; }
   const n = S.game!.size, black = t.rootInfo.currentPlayer === 'B';
   const top = t.moveInfos.slice().sort((a, b) => a.order - b.order).slice(0, 3);
   view.setCandidates(top.flatMap(m => {
@@ -562,7 +561,7 @@ function candidateRow(c: Candidate): HTMLElement {
   else side.append('差 ', el('span', 'num', c.gap.toFixed(1)), ' 目');
   side.append(el('br'), '胜率 ', el('span', 'num', winText(c.winrate) + '%'));
   row.append(dot, mid, side);
-  row.onclick = () => playLine(S.at, c.pv, c.color);
+  row.onclick = () => playLine(S.at, variationMoves(S.at, c.pv, c.color, 10));
   li.append(row);
   return li;
 }
@@ -576,9 +575,14 @@ function renderSummary(card: HTMLElement): void {
     card.append(el('p', 'hint quiet', '悔棋：Backspace'));
     return;
   }
+  card.append(el('h1', '', '整盘总评'));
+  if (!S.free) {
+    const result = el('section', 'sum');
+    result.append(el('h2', '', '棋谱赛果'), el('p', '', formatSgfResult(g.rootProps.get('RE')?.[0])));
+    card.append(result);
+  }
   const total = g.moves.length + 1;
   if (!S.ana || S.ana.finals < total) {
-    card.append(el('h1', '', '整盘总评'));
     card.append(el('p', 'hint', '全盘分析完成后，这里会给出整盘总评：各阶段形势、转折点、双方的准确度和棋风。'));
     card.append(el('p', 'hint quiet', `已分析 ${S.ana?.finals ?? 0} / ${total} 个局面。用 → 键或点时间轴逐手看讲解，翻到哪一手就先分析哪一手。`));
     return;
@@ -587,7 +591,6 @@ function renderSummary(card: HTMLElement): void {
   const sum = summarize(finishedFacts(), turns, g.moves.map(m => m.point), g.size);
   const p = (k: string) => (g.rootProps.get(k) || [])[0] || '';
   const names = { B: p('PB') || '黑方', W: p('PW') || '白方' };
-  card.append(el('h1', '', '整盘总评'));
   for (const sec of summaryLines(sum, names, finishedFacts())) {
     const box = el('section', 'sum');
     box.append(el('h2', '', sec.title), el('p', '', sec.text));
@@ -653,38 +656,56 @@ function applyFocus(f: Facts, r: Reason | null, strength: number): void {
 function playVariation(kind: 'best' | 'reply'): void {
   const f = factsAt(S.at)?.f;
   if (!f) return;
-  if (kind === 'best') playLine(S.at - 1, f.best.pv, f.color);
-  else if (f.reply) playLine(S.at, f.reply.pv, other(f.color));
+  const line = referenceVariation(f, kind);
+  if (line) playLine(line.after, line.moves);
 }
 
-/** Play a line out on the board from position `startAt`, `color` to move first. */
-function playLine(startAt: number, line: string[], first: Color): void {
+function referenceVariation(f: Facts, kind: 'best' | 'reply'): SgfVariation | null {
+  const best = kind === 'best';
+  const pv = best ? (f.best.same ? [] : f.best.pv) : f.reply?.pv ?? [];
+  if (!pv.length) return null;
+  const after = best ? f.moveNumber - 1 : f.moveNumber;
+  const moves = variationMoves(after, pv, best ? f.color : other(f.color), 8);
+  if (!moves.length) return null;
+  return { after, label: `第 ${f.moveNumber} 手 · 参考图 ${best ? 'A（AI 首选）' : 'B（实战后的应对）'}`, moves };
+}
+
+function variationMoves(at: number, pv: string[], color: Color, max: number): SgfMove[] {
+  const board = S.replay!.boards[at];
+  return pvSteps(board, pv, color, max).map(step => ({ color: step.color, point: fromGtp(step.move, board.size) }));
+}
+
+/** Play a line out on the board from position `startAt`. */
+function playLine(startAt: number, moves: SgfMove[]): void {
+  if (!moves.length) return;
   stopVariation();
-  const n = S.game!.size;
-  const pv = line.slice(0, 10);
   const b: Board = S.replay!.boards[startAt].clone();
-  let color: Color = first;
   const ghosts: { idx: number; color: number; num: number }[] = [];
   view.setMarkers(null, null);
   view.setCandidates([]);
   view.setRings([]);
-  view.setFocus(pts(pv, n), 0.35);
+  view.setHover(null, 0);
+  view.setFocus(moves.flatMap(({ point }) => point ? [b.idx(point.x, point.y)] : []), 0.35);
   view.setTerritory(null);
+  S.variation = true;
+  const card = $('card');
+  card.classList.add('playing');
+  const back = el('button', 'btn-outline variation-back', '返回实战') as HTMLButtonElement;
+  back.type = 'button';
+  back.onclick = () => goto(S.at);
+  card.prepend(back);
   let k = 0;
   const step = () => {
-    if (k >= pv.length) { S.varTimer = 0; return; }
-    const p = pv[k] === 'pass' ? null : fromGtp(pv[k], n);
-    if (b.play(p, color) === null) { S.varTimer = 0; return; }
+    const { point: p, color } = moves[k];
+    b.play(p, color);
     if (p) {
       ghosts.push({ idx: b.idx(p.x, p.y), color: b.cells[b.idx(p.x, p.y)], num: k + 1 });
       stoneSound.play();
     }
     view.showVariation(b.cells, ghosts.filter(gh => b.cells[gh.idx] === gh.color), !reduced);
-    color = color === 'B' ? 'W' : 'B';
     k++;
-    S.varTimer = window.setTimeout(step, STEP_MS);
+    S.varTimer = k < moves.length ? window.setTimeout(step, STEP_MS) : 0;
   };
-  $('card').classList.add('playing');
   step();
 }
 
@@ -695,7 +716,10 @@ function pts(pv: string[], n: number): number[] {
 function stopVariation(): void {
   if (S.varTimer) clearTimeout(S.varTimer);
   S.varTimer = 0;
-  $('card').classList.remove('playing');
+  S.variation = false;
+  const card = $('card');
+  card.classList.remove('playing');
+  card.querySelector('.variation-back')?.remove();
   view.clearVariation();
 }
 
@@ -717,7 +741,7 @@ function renderPanels(): void {
   const leads = S.ana ? S.ana.turns.map(s => (s?.final ? s.result.rootInfo.scoreLead : null)) : [];
   ruler.set(S.game.moves.length, leads, finishedFacts());
   renderStatus();
-  if (S.at === 0 && !S.varTimer) renderCard();
+  if (S.at === 0 && !S.variation) renderCard();
 }
 
 function renderInfo(): void {
@@ -729,14 +753,23 @@ async function saveExplained(): Promise<void> {
   const facts = finishedFacts();
   if (!facts.length) { toast('还没有分析完的手，稍等再保存'); return; }
   const b = S.replay!.boards;
-  // The model's commentary where it passed the checks (citations dropped), the rule-based one elsewhere.
-  const fromModel = (k: number) => { const w = S.ai.get(k); return w?.ok ? w.text.replace(/\s*\[[a-z0-9]+\]/g, '') : null; };
-  const comments = new Map(facts.map(f => [f.moveNumber,
-    fromModel(f.moveNumber) ?? explain(f, b[f.moveNumber - 1], b[f.moveNumber])]));
-  const path = await saveText(`${S.name}.弈秋.sgf`, writeSgf(S.game, comments));
+  const comments = new Map<number, string>();
+  const variations: SgfVariation[] = [];
+  for (const f of facts) {
+    const k = f.moveNumber;
+    const a = referenceVariation(f, 'best'), reply = referenceVariation(f, 'reply');
+    if (a) variations.push(a);
+    if (reply) variations.push(reply);
+    const w = S.ai.get(k);
+    const text = w?.ok ? w.text.replace(/\s*\[([a-z0-9]+)\]/g, (_, ref) =>
+      ref === 'b' && a ? '（参考图 A）' : ref === 'r' && reply ? '（参考图 B）' : '')
+      : explain(f, b[k - 1], b[k]);
+    comments.set(k, text);
+  }
+  const path = await saveText(`${S.name}.弈秋.sgf`, writeSgf(S.game, comments, variations));
   if (!path) return;
   const missing = S.game.moves.length - facts.length;
-  toast('已保存：' + path + (missing > 0 ? `\n（还有 ${missing} 手没分析完，没有写进去）` : ''));
+  toast('已保存：' + path + (missing > 0 ? `\n（还有 ${missing} 手没有生成讲解和参考变化）` : ''));
 }
 
 // ---------- small helpers ----------
@@ -784,7 +817,7 @@ for (const p of document.querySelectorAll('.enso')) p.setAttribute('d', enso(7.4
 
 engine.onState = s => {
   renderStatus();
-  if (S.game && !S.varTimer) renderCard();
+  if (S.game && !S.variation) renderCard();
   if (s === 'dead') toast(engine.error, true);
 };
 
@@ -906,7 +939,12 @@ function renderModel(): void {
     const name = writer.model.split(/[\\/]/).pop() ?? '';
     const ds = download.state;
     const stopped = writer.saved() === 'off', last = writer.last();
-    const pickLocal = async () => { const m = await writer.pick(download.dir); if (m) await writer.start(m); };
+    const pickLocal = async () => {
+      const model = await writer.pick(download.dir);
+      if (!model) return;
+      if (download.state === 'down') await download.pause();
+      await writer.start(model);
+    };
     if (writer.state === 'ready') {
       const p = el('p');
       p.append(el('span', 'ready-seal', '已就绪'), `${name.replace(/\.gguf$/i, '')} 在本机离线讲解。`);
@@ -960,8 +998,23 @@ function renderModel(): void {
         change.onclick = e => { e.stopPropagation(); void download.chooseDir(); };
         where.append('保存到 ', el('span', 'path', download.dir), change);
         if (download.dir) box.append(where);
-        act('国内下载（推荐）', 'btn-outline', () => void download.start('cn' as Source));
+        row.classList.add('dl-sources');
+        act('国内下载', 'btn-outline', () => void download.start('cn' as Source));
         act('Hugging Face', 'btn-outline quiet', () => void download.start('hf' as Source));
+      }
+    }
+    if (writer.state !== 'ready' && writer.state !== 'loading' && ds !== 'checking') {
+      if (ds !== 'done') {
+        const link = el('a', 'btn-outline quiet', '百度网盘') as HTMLAnchorElement;
+        link.href = BAIDU_MODEL_URL.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        if (inTauri) link.onclick = e => {
+          e.preventDefault();
+          e.stopPropagation();
+          void invoke('open_baidu_model_share', { url: link.href }).catch(error => toast(String(error), true));
+        };
+        row.append(link);
       }
       act('选本地文件', 'link', pickLocal);
     }
@@ -972,7 +1025,7 @@ function renderModel(): void {
 writer.onState = s => {
   renderModel();
   if (s !== 'ready') stopWriting();
-  if (S.game && !S.varTimer) renderCard();
+  if (S.game && !S.variation) renderCard();
 };
 let downloadWas = download.state;
 download.onChange = () => {
@@ -1014,12 +1067,12 @@ $('undo').onclick = undo;
 const canvas = $<HTMLCanvasElement>('board');
 canvas.addEventListener('click', e => {
   if (!S.free || !S.game) return;
-  if (S.varTimer) { goto(S.at); return; }
+  if (S.variation) { goto(S.at); return; }
   const i = view.pointAt(e.clientX, e.clientY);
   if (i !== null) place(i);
 });
 canvas.addEventListener('mousemove', e => {
-  if (!S.free || !S.game || S.varTimer) return;
+  if (!S.free || !S.game || S.variation) return;
   view.setHover(view.pointAt(e.clientX, e.clientY), toPlay() === 'B' ? BLACK : WHITE);
 });
 canvas.addEventListener('mouseleave', () => view.setHover(null, 0));
@@ -1030,6 +1083,7 @@ $('last').onclick = () => goto(S.game ? S.game.moves.length : 0);
 
 window.addEventListener('keydown', e => {
   if (!S.game || (e.target as HTMLElement).tagName === 'SELECT') return;
+  if (e.key === ' ' && (e.target as HTMLElement).closest('button, a')) return;
   const k: Record<string, () => void> = {
     ArrowRight: () => goto(S.at + 1),
     ArrowLeft: () => goto(S.at - 1),
@@ -1038,7 +1092,7 @@ window.addEventListener('keydown', e => {
     ArrowDown: () => nextMistake(1),
     ArrowUp: () => nextMistake(-1),
     Backspace: () => undo(),
-    ' ': () => (S.varTimer ? goto(S.at) : playVariation(factsAt(S.at)?.f.best.same ? 'reply' : 'best')),
+    ' ': () => (S.variation ? goto(S.at) : playVariation(factsAt(S.at)?.f.best.same ? 'reply' : 'best')),
     Escape: () => goto(S.at),
   };
   if (k[e.key]) { e.preventDefault(); k[e.key](); }
