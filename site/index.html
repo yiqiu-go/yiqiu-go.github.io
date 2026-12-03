@@ -85,7 +85,8 @@ p { margin: 0; text-wrap: pretty; }
 .ink-mask { display: block; background: var(--color-ink); -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
 .brand .wm { --src: url(assets/wordmark-dark.svg); height: calc(var(--nav-h) * 0.32); aspect-ratio: 45 / 22; }
 .nav-links { display: flex; align-items: center; gap: var(--space-lg); }
-.nav-gh, .nav-snd { position: relative; display: flex; padding: var(--space-xs) var(--space-2xs); color: var(--color-ink); transition: color var(--dur-short) var(--ease-out); }   /* the hero is the download, so the nav carries only the sound and the repository */
+.nav-changes { font-size: var(--text-small); white-space: nowrap; }
+.nav-gh, .nav-snd { position: relative; display: flex; padding: var(--space-xs) var(--space-2xs); color: var(--color-ink); transition: color var(--dur-short) var(--ease-out); }
 .nav-snd { border: 0; background: none; font: inherit; cursor: pointer; }
 .nav-snd:active { transform: translateY(1px); }
 .nav-gh svg, .nav-snd svg, .foot .gh { fill: currentColor; flex-shrink: 0; }
@@ -157,6 +158,15 @@ html[data-os="mac"] [data-download="mac"] { background: var(--color-accent); col
 .steps { margin: var(--space-lg) 0 0; padding-left: 1.3em; color: var(--color-ink-2); }
 .steps li + li { margin-top: var(--space-xs); }
 
+.changelog { border-top: 2px solid var(--color-ink); padding-block: var(--space-2xl) var(--space-xl); row-gap: var(--space-lg); align-items: start; }
+.changelog h2 { grid-column: 1 / span 3; }
+.releases { grid-column: 5 / -1; border-top: 1px solid var(--color-rule); }
+.release { display: grid; grid-template-columns: minmax(8.5em, 1fr) minmax(0, 3fr); gap: var(--space-sm) var(--space-lg); padding-block: var(--space-lg); border-bottom: 1px solid var(--color-rule); }
+.release h3 { margin: 0; font: 600 var(--text-lead)/1.4 var(--font-body); }
+.release h3 a { text-decoration-color: var(--color-rule); }
+.release ul { margin: 0; padding-inline-start: 1.1em; color: var(--color-ink-2); }
+.release li + li { margin-top: var(--space-2xs); }
+
 /* the footer: a colophon under the rule, the links and the credits */
 .foot { padding-block: var(--space-2xl) var(--space-xl); }
 .foot .wrap { border-top: 2px solid var(--color-ink); padding-top: var(--space-lg); }
@@ -166,7 +176,7 @@ html[data-os="mac"] [data-download="mac"] { background: var(--color-accent); col
 
 @media (max-width: 60rem) {
   :root { --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; }
-  .hero-copy, .trailer, .moment h2, .moment figure, .local-text, .sheet, .close figure, .close-text { grid-column: 1 / -1; }
+  .hero-copy, .trailer, .moment h2, .moment figure, .local-text, .sheet, .close figure, .close-text, .changelog h2, .releases { grid-column: 1 / -1; }
   .hero-in { min-height: 0; row-gap: var(--space-2xl); padding-block: var(--space-2xl) var(--space-xl); }
   .trailer video { height: auto; width: min(360px, 100%); }
   .hero { background: radial-gradient(70% 38% at 50% 76%, var(--color-glow), transparent 70%), linear-gradient(to bottom, var(--color-paper), var(--color-dusk)); }   /* the trailer sits below the text */
@@ -175,6 +185,7 @@ html[data-os="mac"] [data-download="mac"] { background: var(--color-accent); col
 @media (max-width: 40rem) {
   :root { --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; }
   .brand .en { display: none; }
+  .release { grid-template-columns: minmax(0, 1fr); }
   .sheet div { grid-template-columns: 4em minmax(0, 1fr); }
   .cl { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }   /* a phone may be narrower than a long clause: still break at punctuation and spaces first */
   .lede .cl { white-space: normal; }
@@ -201,7 +212,7 @@ if (!mobile && /^Win/i.test(platform)) {
 <body>
 <header class="nav wrap">
   <a class="brand" href="./"><img src="assets/mark.svg" width="34" height="34" alt=""><span class="wm ink-mask" role="img" aria-label="弈秋"></span><span class="en">EchoGo</span></a>
-  <nav class="nav-links" aria-label="站点"><button class="nav-snd" id="snd" type="button" aria-pressed="false" aria-label="静音" title="静音"><svg class="snd-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.553 3.064A.75.75 0 0 1 12 3.75v16.5a.75.75 0 0 1-1.255.555L5.46 16H2.75A1.75 1.75 0 0 1 1 14.25v-4.5C1 8.784 1.784 8 2.75 8h2.71l5.285-4.805a.752.752 0 0 1 .808-.13ZM10.5 5.445l-4.245 3.86a.748.748 0 0 1-.505.195h-3a.25.25 0 0 0-.25.25v4.5c0 .138.112.25.25.25h3c.187 0 .367.069.505.195l4.245 3.86Zm8.218-1.223a.75.75 0 0 1 1.06 0c4.296 4.296 4.296 11.26 0 15.556a.75.75 0 0 1-1.06-1.06 9.5 9.5 0 0 0 0-13.436.75.75 0 0 1 0-1.06Z"/><path d="M16.243 7.757a.75.75 0 1 0-1.061 1.061 4.5 4.5 0 0 1 0 6.364.75.75 0 0 0 1.06 1.06 6 6 0 0 0 0-8.485Z"/></svg><svg class="snd-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.75v16.5a.75.75 0 0 1-1.255.555L5.46 16H2.75A1.75 1.75 0 0 1 1 14.25v-4.5C1 8.784 1.784 8 2.75 8h2.71l5.285-4.805A.75.75 0 0 1 12 3.75ZM6.255 9.305a.748.748 0 0 1-.505.195h-3a.25.25 0 0 0-.25.25v4.5c0 .138.112.25.25.25h3c.187 0 .367.069.505.195l4.245 3.86V5.445ZM16.28 8.22a.75.75 0 1 0-1.06 1.06L17.94 12l-2.72 2.72a.75.75 0 1 0 1.06 1.06L19 13.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L20.06 12l2.72-2.72a.75.75 0 0 0-1.06-1.06L19 10.94l-2.72-2.72Z"/></svg></button><a class="nav-gh" href="https://github.com/yiqiu-go/yiqiu-go.github.io" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg></a></nav>
+  <nav class="nav-links" aria-label="站点"><a class="nav-changes" href="#changelog">更新日志</a><button class="nav-snd" id="snd" type="button" aria-pressed="false" aria-label="静音" title="静音"><svg class="snd-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.553 3.064A.75.75 0 0 1 12 3.75v16.5a.75.75 0 0 1-1.255.555L5.46 16H2.75A1.75 1.75 0 0 1 1 14.25v-4.5C1 8.784 1.784 8 2.75 8h2.71l5.285-4.805a.752.752 0 0 1 .808-.13ZM10.5 5.445l-4.245 3.86a.748.748 0 0 1-.505.195h-3a.25.25 0 0 0-.25.25v4.5c0 .138.112.25.25.25h3c.187 0 .367.069.505.195l4.245 3.86Zm8.218-1.223a.75.75 0 0 1 1.06 0c4.296 4.296 4.296 11.26 0 15.556a.75.75 0 0 1-1.06-1.06 9.5 9.5 0 0 0 0-13.436.75.75 0 0 1 0-1.06Z"/><path d="M16.243 7.757a.75.75 0 1 0-1.061 1.061 4.5 4.5 0 0 1 0 6.364.75.75 0 0 0 1.06 1.06 6 6 0 0 0 0-8.485Z"/></svg><svg class="snd-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.75v16.5a.75.75 0 0 1-1.255.555L5.46 16H2.75A1.75 1.75 0 0 1 1 14.25v-4.5C1 8.784 1.784 8 2.75 8h2.71l5.285-4.805A.75.75 0 0 1 12 3.75ZM6.255 9.305a.748.748 0 0 1-.505.195h-3a.25.25 0 0 0-.25.25v4.5c0 .138.112.25.25.25h3c.187 0 .367.069.505.195l4.245 3.86V5.445ZM16.28 8.22a.75.75 0 1 0-1.06 1.06L17.94 12l-2.72 2.72a.75.75 0 1 0 1.06 1.06L19 13.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L20.06 12l2.72-2.72a.75.75 0 0 0-1.06-1.06L19 10.94l-2.72-2.72Z"/></svg></button><a class="nav-gh" href="https://github.com/yiqiu-go/yiqiu-go.github.io" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg></a></nav>
 </header>
 
 <main>
@@ -289,12 +300,68 @@ if (!mobile && /^Win/i.test(platform)) {
       </ol>
     </div>
   </section>
+
+  <section class="changelog wrap cols" id="changelog" aria-labelledby="changelog-title">
+    <h2 id="changelog-title">更新日志</h2>
+    <div class="releases">
+      <article class="release" id="v0.2.5">
+        <h3><a href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/v0.2.5">v0.2.5</a></h3>
+        <ul>
+          <li>修复 A/B 参考图的入口，点击可逐手演示，参考变化也会写入导出的 SGF 分支。</li>
+          <li>修复总评遗漏棋谱赛果的问题，认输、超时和计分结果与末手局势估计分开显示。</li>
+          <li>新增百度网盘模型下载入口。</li>
+          <li>修复 Mac 更新检测无法识别 DMG 安装包的问题。</li>
+        </ul>
+      </article>
+      <article class="release" id="v0.2.4">
+        <h3><a href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/v0.2.4">v0.2.4</a></h3>
+        <ul>
+          <li>Windows 和 Apple Silicon Mac 共用同一发布版本，Mac 新增 DMG 安装包。</li>
+          <li>加载 4B 讲解前检查设备内存。资源不足时可继续用 KataGo 复盘。</li>
+        </ul>
+      </article>
+      <article class="release" id="macos-v0.2.3-2">
+        <h3><a href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/macos-v0.2.3-2">v0.2.3 · Mac 版</a></h3>
+        <ul>
+          <li>发布独立的 Apple Silicon 安装包，内置 KataGo，可选下载 4B 模型用于离线讲解。</li>
+        </ul>
+      </article>
+      <article class="release" id="v0.2.3">
+        <h3><a href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/v0.2.3">v0.2.3</a></h3>
+        <ul>
+          <li>启动时联网检查版本，有新版就在欢迎页显示下载入口。</li>
+        </ul>
+      </article>
+      <article class="release" id="v0.2.2">
+        <h3><a href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/v0.2.2">v0.2.2</a></h3>
+        <ul>
+          <li>修复摆棋讲解提到 B 位却不在棋盘显示的问题。</li>
+          <li>修复实时分析时 A/B 标记反复淡入。同一点重合时显示「A/B」。</li>
+        </ul>
+      </article>
+      <article class="release" id="v0.2.1">
+        <h3><a href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/v0.2.1">v0.2.1</a></h3>
+        <ul>
+          <li>加入背景音乐和落子音效。摆棋、向前打谱和演示变化时会播放落子声。</li>
+          <li>音乐和落子音效可在菜单里分别关闭，设置会保留。</li>
+        </ul>
+      </article>
+      <article class="release" id="v0.2.0">
+        <h3><a href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases/tag/v0.2.0">v0.2.0</a></h3>
+        <ul>
+          <li>更新木棋盘、讲解卡片、时间轴和 App 图标。</li>
+          <li>欢迎页可下载 EchoGo 4B 模型，支持断点续传、选择保存位置和文件校验。</li>
+          <li>加入模型加载前的显存检查，并随安装包提供示例棋谱。</li>
+        </ul>
+      </article>
+    </div>
+  </section>
 </main>
 
 <footer class="foot">
   <div class="wrap">
     <div class="foot-row">
-      <p class="links"><a href="https://github.com/yiqiu-go/yiqiu-go.github.io"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>GitHub</a><a href="https://github.com/yiqiu-go/yiqiu-go.github.io/releases">所有版本</a><a href="https://www.modelscope.cn/models/scarick/echogo4b">ModelScope</a><a href="https://huggingface.co/Scarick2003buffalo/echogo_4b">Hugging Face</a></p>
+      <p class="links"><a href="https://github.com/yiqiu-go/yiqiu-go.github.io"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>GitHub</a><a href="#changelog">更新日志</a><a href="https://www.modelscope.cn/models/scarick/echogo4b">ModelScope</a><a href="https://huggingface.co/Scarick2003buffalo/echogo_4b">Hugging Face</a></p>
       <p>围棋引擎 <a href="https://github.com/lightvector/KataGo">KataGo</a>，模型推理 <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a>，场景素材 <a href="https://polyhaven.com">Poly Haven</a>（CC0），字体 Noto Serif SC、Hanken Grotesk（OFL）</p>
     </div>
   </div>
