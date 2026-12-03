@@ -9,7 +9,7 @@
 打开棋谱或者自己摆棋，KataGo 在你的电脑上推演每一手，本机的讲解模型再把推演出来的事实写成棋手听得懂的话。讲解不报坐标，只说棋理，写完先核对事实，再拿给你看。
 
 - 网页：<https://yiqiu-go.github.io>
-- 下载：[Windows 10 / 11（64 位）](https://github.com/yiqiu-go/yiqiu-go.github.io/releases/latest) · [macOS 14+（Apple Silicon）](https://github.com/yiqiu-go/yiqiu-go.github.io/releases/download/v0.2.4/EchoGo_0.2.4_arm64.dmg)
+- 下载：[Windows 10 / 11（64 位）](https://github.com/yiqiu-go/yiqiu-go.github.io/releases/latest) · [macOS 14+（Apple Silicon）](https://github.com/yiqiu-go/yiqiu-go.github.io/releases/download/v0.2.5/EchoGo_0.2.5_arm64.dmg)
 - 讲解模型：[ModelScope](https://www.modelscope.cn/models/scarick/echogo4b) · [Hugging Face](https://huggingface.co/Scarick2003buffalo/echogo_4b)（软件里可以直接下载）
 
 ## 从源码运行
